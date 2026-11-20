@@ -64,7 +64,7 @@ async def sync_document_with_ticket(ticket_id: int, actor: str) -> str:
             )
 
         ctx = await build_form_context(ticket_id, ticket=ticket)
-        pdf_path = render_pdf(ctx)
+        pdf_path = await asyncio.to_thread(render_pdf, ctx)
         log.info("generated %s", pdf_path)
         if not doc or doc["zammad_close_at"] is None:
             audit_log.log(

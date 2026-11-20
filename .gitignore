@@ -12,3 +12,4 @@ doc/
 app/lookup/
 .claude/
 .DS_Store
+.local/

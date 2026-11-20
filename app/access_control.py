@@ -15,10 +15,19 @@ ROLES = ("read_only", "edit", "full")
 DEFAULT_ROLE = "edit"
 
 
+_schema_ready = False
+
+
 def _connect() -> sqlite3.Connection:
+    """Opens a connection. Schema creation/migration/seeding runs once per
+    process, not on every call (the reconciler opens one per ticket)."""
+    global _schema_ready
     os.makedirs(settings.output_dir, exist_ok=True)
     conn = sqlite3.connect(_DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    if _schema_ready:
+        return conn
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS access_grants (
@@ -76,6 +85,7 @@ def _connect() -> sqlite3.Connection:
                     (now, login),
                 )
     conn.commit()
+    _schema_ready = True
     return conn
 
 

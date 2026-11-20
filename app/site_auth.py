@@ -1,4 +1,6 @@
+import hashlib
 import logging
+import time
 from dataclasses import dataclass
 
 import httpx
@@ -35,12 +37,23 @@ class SiteUser:
         return not self.is_school and self.role in ("full", "edit")
 
 
+# Each page load fires several API calls and each one used to loop out to
+# Zammad. Cache the verified identity briefly; a logout/deactivation takes
+# effect within _ME_TTL seconds. Only successful lookups are cached.
+_ME_TTL = 30.0
+_me_cache: dict[str, tuple[float, dict]] = {}
+
+
 class NotLoggedIn(Exception):
     """The browser has no valid Zammad session — send them to log in."""
 
 
 async def _fetch_zammad_current_user(request: Request) -> dict:
     cookie_header = request.headers.get("cookie", "")
+    key = hashlib.sha256(cookie_header.encode()).hexdigest()
+    hit = _me_cache.get(key)
+    if hit and time.monotonic() - hit[0] < _ME_TTL:
+        return hit[1]
     # See app.zammad_client for why this timeout is generous: this call
     # loops back out to the public internet and in through nginx, and this
     # host's network has shown multi-second latency spikes.
@@ -63,7 +76,11 @@ async def _fetch_zammad_current_user(request: Request) -> dict:
             r.text[:200],
         )
         raise NotLoggedIn()
-    return r.json()
+    data = r.json()
+    if len(_me_cache) > 500:
+        _me_cache.clear()
+    _me_cache[key] = (time.monotonic(), data)
+    return data
 
 
 async def require_zammad_user(request: Request) -> SiteUser:

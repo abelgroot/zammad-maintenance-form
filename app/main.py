@@ -9,6 +9,7 @@ import asyncio
 from datetime import datetime
 from contextlib import asynccontextmanager
 
+from fastapi.concurrency import run_in_threadpool
 from fastapi import BackgroundTasks, Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
@@ -304,8 +305,7 @@ async def documents_search(
 
 
 def _get_document(doc_number: str) -> dict:
-    matches = search_documents(doc_number=doc_number, limit=1)
-    exact = [m for m in matches if m["doc_number"] == doc_number]
+    exact = search_documents(doc_number=doc_number, exact=True, limit=1)
     if not exact:
         raise HTTPException(status_code=404, detail="document not found")
     return exact[0]
@@ -388,7 +388,7 @@ async def edit_document(
     # rebuilt from it when the ticket is closed again.
     if not doc.get("ticket_open"):
         ctx = await build_form_context(doc["ticket_id"])
-        render_pdf(ctx)
+        await run_in_threadpool(render_pdf, ctx)
 
     audit_log.log(
         user.login,
@@ -695,5 +695,5 @@ async def generate_form(
         ctx = await build_form_context(ticket_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    pdf_path = render_pdf(ctx)
+    pdf_path = await run_in_threadpool(render_pdf, ctx)
     return FileResponse(pdf_path, media_type="application/pdf", filename=f"ticket-{ctx.ticket_number}.pdf")

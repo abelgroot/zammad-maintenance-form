@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -67,7 +68,7 @@ async def build_form_context(ticket_id: int, ticket: dict | None = None) -> Form
     school_id = lookup_school_id(school_name, region)
 
     article_ids = ticket.get("article_ids", [])
-    articles = [await zammad_client.get_article(aid) for aid in article_ids]
+    articles = await asyncio.gather(*(zammad_client.get_article(aid) for aid in article_ids))
 
     customer_articles = [a for a in articles if a.get("sender") == "Customer"]
     agent_notes = [

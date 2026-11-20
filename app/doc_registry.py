@@ -34,10 +34,19 @@ _NEW_COLUMNS = {
 }
 
 
+_schema_ready = False
+
+
 def _connect() -> sqlite3.Connection:
+    """Opens a connection. Schema creation/migration/seeding runs once per
+    process, not on every call (the reconciler opens one per ticket)."""
+    global _schema_ready
     os.makedirs(settings.output_dir, exist_ok=True)
     conn = sqlite3.connect(_DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    if _schema_ready:
+        return conn
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS documents (
@@ -83,6 +92,7 @@ def _connect() -> sqlite3.Connection:
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_documents_org ON documents(organization_id)"
     )
+    _schema_ready = True
     return conn
 
 
@@ -389,6 +399,26 @@ def record_document(
         conn.close()
 
 
+# Completion dates are stored DD-MM-YYYY, which does not sort as text, so range
+# filters compare on a YYYYMMDD rearrangement instead.
+_SORTABLE_DATE = (
+    "(substr(date_of_support_completion,7,4)||substr(date_of_support_completion,4,2)"
+    "||substr(date_of_support_completion,1,2))"
+)
+
+
+def _sortable(value: str) -> str:
+    """DD-MM-YYYY or YYYY-MM-DD -> YYYYMMDD."""
+    v = value.strip()
+    if len(v) == 10 and v[4] == "-":
+        return v[0:4] + v[5:7] + v[8:10]
+    return v[6:10] + v[3:5] + v[0:2]
+
+
+def _like(value: str) -> str:
+    return value.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 def search_documents(
     doc_number: str | None = None,
     school_name: str | None = None,
@@ -398,6 +428,7 @@ def search_documents(
     owner_login: str | None = None,
     organization_id: int | None = None,
     signed_collected: bool | None = None,
+    exact: bool = False,
     limit: int = 100,
 ) -> list[dict]:
     """Searches indexed documents. `date`/`date_from`/`date_to` match against
@@ -412,20 +443,24 @@ def search_documents(
         params: list = []
 
         if doc_number:
-            clauses.append("doc_number LIKE ?")
-            params.append(f"%{doc_number.strip()}%")
+            if exact:
+                clauses.append("doc_number = ?")
+                params.append(doc_number.strip())
+            else:
+                clauses.append("doc_number LIKE ? ESCAPE '\\'")
+                params.append(f"%{_like(doc_number)}%")
         if school_name:
-            clauses.append("school_name LIKE ?")
-            params.append(f"%{school_name.strip()}%")
+            clauses.append("school_name LIKE ? ESCAPE '\\'")
+            params.append(f"%{_like(school_name)}%")
         if date:
             clauses.append("date_of_support_completion = ?")
             params.append(date.strip())
         if date_from:
-            clauses.append("date_of_support_completion >= ?")
-            params.append(date_from.strip())
+            clauses.append(f"{_SORTABLE_DATE} >= ?")
+            params.append(_sortable(date_from))
         if date_to:
-            clauses.append("date_of_support_completion <= ?")
-            params.append(date_to.strip())
+            clauses.append(f"{_SORTABLE_DATE} <= ?")
+            params.append(_sortable(date_to))
         if owner_login:
             clauses.append("owner_login = ?")
             params.append(owner_login)
