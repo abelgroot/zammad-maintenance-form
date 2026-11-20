@@ -23,6 +23,8 @@
 - School names with apostrophes broke row buttons.
 - Accept/Undo errors were silently ignored; 100-row cap is now stated; ticket listing no longer stops at 10 000.
 
+- Container clock was UTC while users are on UTC+3, so the Sync panel showed a false "Overdue" and forms were stamped 3 h early; `TZ=EAT-3` set in docker-compose.
+
 ### Added
 - README, user manual, administrator guide, technical and security documentation.
 - pytest suite and GitHub Actions workflow.

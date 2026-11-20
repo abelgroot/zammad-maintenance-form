@@ -3,6 +3,11 @@ services:
     build: .
     container_name: zammad-pdf-app
     env_file: .env
+    environment:
+      # The app stamps times as naive local time, and the browser compares them to
+      # its own clock; a UTC container made the Sync panel show "Overdue" (3 h off).
+      # POSIX form (no tzdata needed): Ethiopia = UTC+3. Change for other regions.
+      - TZ=EAT-3
     ports:
       - "127.0.0.1:8088:8000"
     volumes:
