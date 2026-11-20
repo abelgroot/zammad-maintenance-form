@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Maintenance Service Form - {{ ticket_number }}</title>
+<style>
+  @page { size: A4 landscape; margin: 12mm 16mm; }
+  body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 11px; color: #1a1a1a; }
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .header img { height: 52px; }
+  .title { text-align: center; font-size: 16px; font-weight: bold; margin: 6px 0 10px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+  td, th { border: 1px solid #333; padding: 5px 6px; vertical-align: top; }
+  .banner td { font-weight: bold; text-align: center; background: #eef2f7; }
+  .label { font-weight: bold; background: #f7f7f7; width: 18%; }
+  .issue-head th { background: #eef2f7; font-weight: bold; text-align: center; }
+  .sign-table td { height: 46px; width: 25%; }
+  .sign-table .role { font-weight: bold; background: #f7f7f7; }
+  .footer-note { font-size: 9px; color: #555; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <img src="{{ ministry_logo }}" alt="Ministry of Education">
+    <img src="{{ company_logo }}" alt="CHINAICTC">
+  </div>
+
+  <div class="title">Maintenance Service Form</div>
+  <div style="text-align:right; font-weight:bold; margin-bottom:6px;">Document No: {{ doc_number }}</div>
+
+  <table>
+    <tr class="banner"><td colspan="4">{{ contract_title }}</td></tr>
+    <tr>
+      <td class="label">School Name</td><td>{{ school_name }}</td>
+      <td class="label">Date of Request</td><td>{{ date_of_request }}</td>
+    </tr>
+    <tr>
+      <td class="label">School ID</td><td>{{ school_id or "" }}</td>
+      <td class="label">Date of Support Started</td><td>{{ date_of_support_started }}</td>
+    </tr>
+    <tr>
+      <td class="label">Region</td><td>{{ region }}</td>
+      <td class="label">Date of Support Completion</td><td>{{ date_of_support_completion }}</td>
+    </tr>
+  </table>
+
+  <table>
+    <tr class="issue-head">
+      <th style="width:34%">Detail Issue</th>
+      <th style="width:16%">Faulty Type</th>
+      <th style="width:16%">Resolution Status</th>
+      <th style="width:34%">Method Taken to Resolve the Issue</th>
+    </tr>
+    <tr>
+      <td>{{ detail_issue }}</td>
+      <td>{{ faulty_type }}</td>
+      <td>{{ resolution_status }}</td>
+      <td>{{ resolution_method }}</td>
+    </tr>
+  </table>
+
+  <table>
+    <tr class="issue-head">
+      <th style="width:10%">No.</th>
+      <th style="width:45%">Damaged Material ESN (if any)</th>
+      <th style="width:45%">Replaced Material ESN (if any)</th>
+    </tr>
+    {% for row in materials %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ row.damaged or "" }}</td>
+      <td>{{ row.replaced or "" }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <table class="sign-table">
+    <tr>
+      <td class="role">School</td><td></td>
+      <td class="role">CHINAICTC</td><td></td>
+    </tr>
+    <tr>
+      <td class="role">Director</td><td></td>
+      <td class="role">Maintainer's Name</td><td>{{ support_giver_name }}</td>
+    </tr>
+    <tr>
+      <td class="role">Date &amp; Signature</td><td></td>
+      <td class="role">Date &amp; Signature</td><td></td>
+    </tr>
+  </table>
+
+  <div class="footer-note">Document {{ doc_number }} &mdash; Ticket #{{ ticket_number }} &mdash; generated {{ generated_at }}</div>
+
+</body>
+</html>

@@ -1,0 +1,16 @@
+services:
+  zammad-pdf-app:
+    build: .
+    container_name: zammad-pdf-app
+    env_file: .env
+    ports:
+      - "127.0.0.1:8088:8000"
+    volumes:
+      - /home/zammad/files/zammad-pdf-app-output:/srv/output
+      - ./app/lookup:/srv/app/lookup
+    # Reach Zammad's own nginx on this host directly instead of looping out
+    # through the public internet and back in: that loop intermittently
+    # timed out and was reported to users as "not logged in".
+    extra_hosts:
+      - "schoolnetict.com.et:host-gateway"
+    restart: unless-stopped

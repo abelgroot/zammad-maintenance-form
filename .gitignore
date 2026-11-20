@@ -1,0 +1,14 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+output/
+.env.*
+!.env.example
+doc/
+*.pdf
+*.xlsx
+*.sqlite3
+app/lookup/
+.claude/
+.DS_Store
