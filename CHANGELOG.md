@@ -1,0 +1,31 @@
+# Changelog
+
+## Unreleased (2026-11)
+
+### Security
+- Jinja autoescape for the PDF template; HTML-escape every field in the web UI; remove injectable inline handlers.
+- CSRF protection via Origin/Referer check on state-changing requests.
+- Uploads verified by magic bytes, read with a hard size cap, never overwrite an earlier scan.
+- Constant-time comparison of the webhook shared secret.
+- Hardening response headers.
+- Administrator logins moved out of code defaults into `.env` (public-release hygiene).
+
+### Performance
+- SQLite schema/migrations/seed run once per process (not per call); WAL mode.
+- Zammad identity lookup cached for 30 s; ticket articles fetched in parallel.
+- PDF rendering moved off the async event loop; logo data URIs cached.
+
+### Fixed
+- Date-range search compared `DD-MM-YYYY` as text (wrong across months/years).
+- Exact document lookup; `%`/`_` in search terms are now literal.
+- Manual form route could regenerate a deleted document.
+- School names with apostrophes broke row buttons.
+- Accept/Undo errors were silently ignored; 100-row cap is now stated; ticket listing no longer stops at 10 000.
+
+### Added
+- README, user manual, administrator guide, technical and security documentation.
+- pytest suite and GitHub Actions workflow.
+
+## 2026-11-02 – 1.0 user guide, signed-scan review flow (Accept/Reject), access roles
+## 2026-10-30 – reconciler safety net, sync log, reopen/re-close handling
+## 2026-09 – initial release: PDF generation, numbering, search UI, Zammad login

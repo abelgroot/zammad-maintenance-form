@@ -56,6 +56,9 @@ Stack: Python 3.12, FastAPI 0.115, uvicorn, httpx, Jinja2, WeasyPrint 62.3 (+pyd
 - Deploy: `docker compose up -d --build` on the Zammad host (container `zammad-pdf-app`, restart unless-stopped). `extra_hosts: schoolnetict.com.et:host-gateway` is deliberate — looping through the public internet caused intermittent timeouts shown as "not logged in". Don't remove.
 - Dockerfile quirks: apt timeout/retry config (flaky mirror); Noto Sans Ethiopic font downloaded from GitHub for Amharic text. Keep both.
 - Rebuild all PDFs: `docker exec zammad-pdf-app python -m app.regenerate_all`.
+- Server access details are kept OUT of this repo, in `.local/SERVER.md` (git-ignored; never publish). Read it before any deploy and ask the owner first.
+- Tests: `pip install -r requirements.txt pytest && pytest -q` (no Zammad needed). CI: `.github/workflows/tests.yml`.
+- Docs live in `README.md` and `docs/` (user manual, admin guide, technical, security); update them with behaviour changes and note it in `CHANGELOG.md`.
 - Local run needs `.env` (copy `.env.example`) and `output/` dir. No tests exist.
 - Env: `ZAMMAD_URL, ZAMMAD_TOKEN, WEBHOOK_SECRET, WEBHOOK_USERNAME, WEBHOOK_PASSWORD, SCHOOL_LOOKUP_PATH, WRITE_BACK_TO_ZAMMAD, SITE_USERNAME, SITE_PASSWORD` (+ optional ones in `config.py`). `.env` contains real secrets — never print, commit or paste.
 
@@ -67,8 +70,9 @@ Stack: Python 3.12, FastAPI 0.115, uvicorn, httpx, Jinja2, WeasyPrint 62.3 (+pyd
 
 ## 6. Known gaps / ideas (unverified priorities — confirm with owner)
 
-- **Not a git repo** → no history/rollback. Init git first; ensure `.gitignore` covers `.env`, `output/`, `__pycache__/`.
-- No tests, no README. Add tests around `sync.py` (state machine) and `access_control` / `_can_*` helpers in `main.py` first.
+- Git + public GitHub repo now exist; every change is a commit. Never commit `.env`, `doc/`, `.local/`, scans, PDFs or real school data (see `.gitignore`).
+- Tests exist only for registry/access; add route tests (fake Zammad) and `sync.py` state-machine tests next.
+- Codex review follow-ups not done: reconciler skips closed tickets without organisation (intended?); PDF download restriction is header-only; full-access users cannot upload scans though a docstring implied it; reconciler lists all tickets each cycle.
 - Zammad write-back (attach PDF / post note) is disabled; decide if wanted.
 - `SITE_USERNAME/SITE_PASSWORD` in config/.env may be leftovers from before Zammad-session login — verify usage, remove if dead.
 - `app/__pycache__/doc_numbering.cpython-314.pyc` is stale (module renamed to `number_register`/`doc_registry`).
