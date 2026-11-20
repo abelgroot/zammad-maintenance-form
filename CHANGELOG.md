@@ -8,6 +8,7 @@
 - Uploads verified by magic bytes, read with a hard size cap, never overwrite an earlier scan.
 - Constant-time comparison of the webhook shared secret.
 - Hardening response headers.
+- A webhook shared secret left at a published placeholder value is rejected.
 - Administrator logins moved out of code defaults into `.env` (public-release hygiene).
 
 ### Performance

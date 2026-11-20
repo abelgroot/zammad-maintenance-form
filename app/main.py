@@ -75,6 +75,15 @@ async def _security_middleware(request: Request, call_next):
     return response
 
 
+_PLACEHOLDER_SECRETS = {"change-me-to-a-long-random-string", "replace-with-real-token", "changeme"}
+
+
+def _secret_is_usable(value: str) -> bool:
+    """A shared secret left at a published placeholder (e.g. the one in
+    .env.example) is public knowledge, so it never authenticates anyone."""
+    return bool(value) and value.strip().lower() not in _PLACEHOLDER_SECRETS
+
+
 def _check_webhook_auth(
     x_webhook_secret: str | None,
     credentials: HTTPBasicCredentials | None,
@@ -82,7 +91,7 @@ def _check_webhook_auth(
     """Accepts either the shared-secret header (handy for manual curl
     testing) or HTTP Basic Auth (what Zammad's own Webhook admin screen
     sends, since that's the only auth option it offers)."""
-    if settings.webhook_secret and x_webhook_secret and secrets.compare_digest(
+    if _secret_is_usable(settings.webhook_secret) and x_webhook_secret and secrets.compare_digest(
         x_webhook_secret.encode(), settings.webhook_secret.encode()
     ):
         return
