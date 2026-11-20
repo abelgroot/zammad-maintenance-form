@@ -691,6 +691,9 @@ async def generate_form(
 ):
     """Manual/on-demand generation, mainly for testing against real tickets."""
     _check_webhook_auth(x_webhook_secret, credentials)
+    existing = get_document_row(ticket_id)
+    if existing and existing["deleted_at"]:
+        raise HTTPException(status_code=410, detail="this document was deleted")
     try:
         ctx = await build_form_context(ticket_id)
     except ValueError as e:

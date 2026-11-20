@@ -631,12 +631,27 @@ async function syncDocument(docNumber) {
 }
 
 async function acceptSigned(docNumber, collected) {
-  await fetch(`documents/${encodeURIComponent(docNumber)}/signed`, {
+  const res = await fetch(`documents/${encodeURIComponent(docNumber)}/signed`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ collected }),
   });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    alert(err.detail || 'Could not update the document.');
+    return;
+  }
   runSearch();
+}
+
+function openModalIdx(i) {
+  const r = lastRows[i];
+  openModal(r.doc_number, `${r.doc_number} — ${r.school_name || ''}`);
+}
+
+function viewSignedFileIdx(i) {
+  const r = lastRows[i];
+  viewSignedFile(r.doc_number, r.school_name || '');
 }
 
 function viewSignedFile(docNumber, schoolName) {
@@ -696,7 +711,7 @@ function renderTable() {
     const schoolNameEsc = escapeHtml(r.school_name);
 
     const signedViewDownload = r.has_signed_file ? `
-        <button class="icon-btn" title="View signed copy" onclick="viewSignedFile('${r.doc_number}', '${schoolNameEsc}')">&#128065;</button>
+        <button class="icon-btn" title="View signed copy" onclick="viewSignedFileIdx(${idx})">&#128065;</button>
         <a class="icon-btn" title="Download signed copy" href="documents/${encodeURIComponent(r.doc_number)}/signed-file?download=true">&#11015;</a>` : '';
 
     let collectedCell;
@@ -727,14 +742,14 @@ function renderTable() {
     return `
     <tr>
       ${showExportColumn ? `<td class="checkbox-cell">${r.has_signed_file ? `<input type="checkbox" title="Include in bulk export" ${selectedForZip.has(r.doc_number) ? 'checked' : ''} onchange="toggleZipSelect('${r.doc_number}', this.checked)">` : ''}</td>` : ''}
-      <td>${r.doc_number}</td>
-      <td>${r.ticket_number}</td>
-      <td style="text-align:left">${r.school_name || ''}</td>
-      <td>${r.region || ''}</td>
-      <td>${r.support_giver_name || ''}</td>
-      <td>${r.date_of_support_completion || ''}</td>
+      <td>${escapeHtml(r.doc_number)}</td>
+      <td>${escapeHtml(r.ticket_number)}</td>
+      <td style="text-align:left">${escapeHtml(r.school_name)}</td>
+      <td>${escapeHtml(r.region)}</td>
+      <td>${escapeHtml(r.support_giver_name)}</td>
+      <td>${escapeHtml(r.date_of_support_completion)}</td>
       <td><div class="cell-row">
-        <button class="icon-btn" title="View" onclick="openModal('${r.doc_number}', '${r.doc_number} — ${schoolNameEsc}')">&#128065;</button>
+        <button class="icon-btn" title="View" onclick="openModalIdx(${idx})">&#128065;</button>
         ${signedAccess ? `<a class="icon-btn" title="Download" href="documents/${encodeURIComponent(r.doc_number)}/pdf?download=true">&#11015;</a>` : ''}
         ${editable ? `<button class="icon-btn" title="Edit" onclick="toggleDetail(${idx})">&#9998;</button>` : ''}
         ${canDeleteDocuments ? `<button class="icon-btn danger" title="Delete this document (e.g. duplicate ticket)" onclick="deleteDocument('${r.doc_number}', '${r.ticket_number}')">&#128465;</button>` : ''}
@@ -766,7 +781,7 @@ function renderTable() {
 
   results.innerHTML = `
     <div class="results-header">
-      <span class="results-count">${rows.length} document${rows.length === 1 ? '' : 's'}</span>
+      <span class="results-count">${rows.length} document${rows.length === 1 ? '' : 's'}${rows.length >= 100 ? ' (showing the newest 100 — narrow your search to see others)' : ''}</span>
       ${canToggleSigned ? (exportMode
         ? `<span style="display:flex; gap:8px;">
              <button class="btn btn-ghost" onclick="exitExportMode()">Cancel</button>

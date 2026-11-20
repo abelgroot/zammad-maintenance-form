@@ -35,7 +35,7 @@ class ZammadClient:
     async def get_ticket(self, ticket_id: int) -> dict:
         return await self._get(f"/api/v1/tickets/{ticket_id}", params={"expand": "true"})
 
-    async def list_all_tickets(self, per_page: int = 100, max_pages: int = 100) -> list[dict]:
+    async def list_all_tickets(self, per_page: int = 100, max_pages: int = 1000) -> list[dict]:
         """Every ticket, newest data included (read-only). Pages until a short page."""
         out: list[dict] = []
         for page in range(1, max_pages + 1):
