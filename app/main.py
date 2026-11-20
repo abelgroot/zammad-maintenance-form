@@ -3,13 +3,14 @@ import logging
 import os
 import secrets
 import zipfile
+from urllib.parse import urlparse
 
 import asyncio
 from datetime import datetime
 from contextlib import asynccontextmanager
 
 from fastapi import BackgroundTasks, Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel
 
@@ -17,6 +18,7 @@ from app import access_control, audit_log, number_register, reconciler, sync_log
 from app.config import settings
 from app.doc_registry import (
     delete_document,
+    _archive_signed,
     get_document_row,
     reset_for_rework,
     search_documents,
@@ -32,6 +34,7 @@ from app.ticket_to_form import build_form_context
 
 _SIGNED_UPLOAD_TYPES = {"application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png"}
 _SIGNED_UPLOAD_MAX_BYTES = 15 * 1024 * 1024
+_MAGIC = {".pdf": (b"%PDF-",), ".jpg": (b"\xff\xd8\xff",), ".png": (b"\x89PNG\r\n\x1a\n",)}
 
 _TEMPLATE_DIR = os.path.join(os.path.dirname(__file__), "templates")
 
@@ -49,6 +52,27 @@ async def _lifespan(_app: FastAPI):
 app = FastAPI(title="Zammad Maintenance Form Generator", lifespan=_lifespan)
 _webhook_basic_auth = HTTPBasic(auto_error=False)
 
+_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+@app.middleware("http")
+async def _security_middleware(request: Request, call_next):
+    """CSRF guard + hardening headers. Login is a Zammad session cookie, so a
+    cross-site form post would carry it; state-changing requests from a
+    browser must therefore come from our own origin. The webhook is exempt
+    (server-to-server, has its own credentials)."""
+    if request.method not in _SAFE_METHODS and not request.url.path.startswith("/webhook/"):
+        origin = request.headers.get("origin") or request.headers.get("referer")
+        if origin:
+            host = request.headers.get("x-forwarded-host") or request.headers.get("host", "")
+            if urlparse(origin).netloc != host:
+                return JSONResponse({"detail": "cross-site request refused"}, status_code=403)
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    return response
+
 
 def _check_webhook_auth(
     x_webhook_secret: str | None,
@@ -57,7 +81,9 @@ def _check_webhook_auth(
     """Accepts either the shared-secret header (handy for manual curl
     testing) or HTTP Basic Auth (what Zammad's own Webhook admin screen
     sends, since that's the only auth option it offers)."""
-    if settings.webhook_secret and x_webhook_secret == settings.webhook_secret:
+    if settings.webhook_secret and x_webhook_secret and secrets.compare_digest(
+        x_webhook_secret.encode(), settings.webhook_secret.encode()
+    ):
         return
     if (
         settings.webhook_password
@@ -487,13 +513,21 @@ async def upload_signed_document(
     if not ext:
         raise HTTPException(status_code=400, detail="only PDF, JPG, or PNG files are accepted")
 
-    contents = await file.read()
+    # Read at most limit+1 bytes so an oversized upload is never fully buffered.
+    contents = await file.read(_SIGNED_UPLOAD_MAX_BYTES + 1)
     if len(contents) > _SIGNED_UPLOAD_MAX_BYTES:
         raise HTTPException(status_code=400, detail="file too large (max 15MB)")
+    # The Content-Type header is client-supplied; trust the file's own bytes.
+    if not any(contents.startswith(sig) for sig in _MAGIC.get(ext, ())):
+        raise HTTPException(status_code=400, detail="file content does not match its type")
 
     signed_dir = os.path.join(settings.output_dir, "signed")
     os.makedirs(signed_dir, exist_ok=True)
     signed_path = os.path.join(signed_dir, f"{doc_number}{ext}")
+    # Never overwrite a previous scan in place: archive it first so a re-upload
+    # (even with the same extension) keeps the old file.
+    if doc.get("signed_file_path"):
+        _archive_signed(doc["signed_file_path"], "superseded")
     with open(signed_path, "wb") as f:
         f.write(contents)
 

@@ -2,7 +2,9 @@ import base64
 import os
 from dataclasses import asdict
 
-from jinja2 import Environment, FileSystemLoader
+from functools import lru_cache
+
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 from weasyprint import HTML
 
 from app.config import settings
@@ -12,9 +14,12 @@ from app.ticket_to_form import FormContext
 _TEMPLATE_DIR = os.path.join(os.path.dirname(__file__), "templates")
 _STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
 
-_env = Environment(loader=FileSystemLoader(_TEMPLATE_DIR))
+# Autoescape on: ticket text and manual edits are untrusted and WeasyPrint
+# would otherwise interpret injected markup (and fetch URLs it names).
+_env = Environment(loader=FileSystemLoader(_TEMPLATE_DIR), autoescape=select_autoescape(['html']))
 
 
+@lru_cache(maxsize=8)
 def _data_uri(path: str) -> str:
     with open(path, "rb") as f:
         encoded = base64.b64encode(f.read()).decode()
