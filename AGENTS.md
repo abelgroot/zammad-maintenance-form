@@ -95,4 +95,7 @@ Stack: Python 3.12, FastAPI 0.115, uvicorn, httpx, Jinja2, WeasyPrint 62.3 (+pyd
 - 2026-11-20: Project had no prior Claude session history; this file was reconstructed from code, timestamps and docs only. Anything in §5–6 about priorities is inferred.
 - Owner: SchoolNet ICT project. Client-facing support contact is named in the user guide.
 - Prod hostname `schoolnetict.com.et`; app path prefix `/forms/`; host data dir `/home/zammad/files/zammad-pdf-app-output`.
+- 2026-12-04: Search has a completion date range (From/To + quick periods); API accepts DD-MM-YYYY or YYYY-MM-DD.
+- 2026-12-04: Ministry hand-in tracking: only `MINISTRY_SUBMIT_LOGINS` (owner + Mr. Wang, env-only) can mark a Collected form's hard copy as submitted to the Ministry; requires Collected; not reset on ticket reopen (physical fact); hidden from schools.
+- Test on the real server (owner's request): no Zammad locally. Unit tests run locally, then UI is checked on the live site via the owner's signed-in browser.
 - Add new decisions here as dated one-liners (what + why).
