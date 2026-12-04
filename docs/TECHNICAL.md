@@ -84,6 +84,7 @@ require a same-origin `Origin`/`Referer`.
 | `GET /` | signed in | search UI |
 | `GET /whoami` | signed in | role and capability flags for the UI |
 | `GET /documents/search` | signed in (schools scoped to own org) | filters: `doc_number`, `school_name`, `date`, `date_from`, `date_to` (DD-MM-YYYY or YYYY-MM-DD), `signed_collected`, `ministry_submitted`, `support_giver` (exact name) |
+| `GET /documents/export.xlsx?<same filters>` | signed in (schools: own org, no Ministry columns) | filtered list as Excel, up to 20 000 rows, audited; formula-injection safe |
 | `GET /documents/support-givers` | signed in (schools: own org) | distinct names for the filter |
 | `GET /documents/{n}/pdf[?download=true]` | school own org; staff view; download only owner/full | the PDF |
 | `POST /documents/{n}/edit` | owner / full | override issue & resolution, regenerate PDF |

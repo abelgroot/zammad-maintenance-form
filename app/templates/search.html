@@ -789,7 +789,7 @@ function viewSignedFile(docNumber, schoolName) {
   document.getElementById('pdf-modal').classList.add('open');
 }
 
-async function runSearch() {
+function filterParams() {
   const fd = new FormData(form);
   const params = new URLSearchParams();
   if (fd.get('doc_number')) params.set('doc_number', fd.get('doc_number'));
@@ -800,6 +800,16 @@ async function runSearch() {
   if (fd.get('signed_collected')) params.set('signed_collected', fd.get('signed_collected'));
   if (fd.get('ministry_submitted')) params.set('ministry_submitted', fd.get('ministry_submitted'));
   if (fd.get('support_giver')) params.set('support_giver', fd.get('support_giver'));
+  return params;
+}
+
+// Downloads the current filtered list (all matches, not just the first 100).
+function exportExcel() {
+  window.location.href = 'documents/export.xlsx?' + filterParams().toString();
+}
+
+async function runSearch() {
+  const params = filterParams();
 
   results.innerHTML = '<div class="loading">Searching&hellip;</div>';
 
@@ -915,14 +925,17 @@ function renderTable() {
 
   results.innerHTML = `
     <div class="results-header">
-      <span class="results-count">${rows.length} document${rows.length === 1 ? '' : 's'}${rows.length >= 100 ? ' (showing the newest 100 — narrow your search to see others)' : ''}</span>
+      <span class="results-count">${rows.length} document${rows.length === 1 ? '' : 's'}${rows.length >= 100 ? ' (showing the newest 100 — narrow your search to see others; Excel export includes all matches)' : ''}</span>
+      <span style="display:flex; gap:8px;">
+      ${exportMode ? '' : `<button class="btn btn-ghost" onclick="exportExcel()" title="Download all documents matching the current filters as an Excel file">&#128202; Export to Excel</button>`}
       ${canToggleSigned ? (exportMode
         ? `<span style="display:flex; gap:8px;">
              <button class="btn btn-ghost" onclick="exitExportMode()">Cancel</button>
              <button class="btn btn-primary" id="zip-download-btn" onclick="downloadSelectedZip()" disabled>Download (0)</button>
            </span>`
-        : `<button class="btn btn-ghost" onclick="enterExportMode()">Export</button>`
+        : `<button class="btn btn-ghost" onclick="enterExportMode()" title="Download the signed scans of selected documents as a ZIP">Export scans</button>`
       ) : ''}
+      </span>
     </div>
     <div class="table-scroll">
       <table>

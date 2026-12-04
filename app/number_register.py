@@ -12,6 +12,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from app import audit_log
+from app.excel_export import safe_cell
 from app.doc_registry import _connect
 
 COLUMNS = [
@@ -87,7 +88,7 @@ def make_xlsx() -> bytes:
         c.fill = PatternFill("solid", fgColor="12305C")
         c.alignment = Alignment(vertical="center", wrap_text=True)
     for r in rows:
-        ws.append(r)
+        ws.append([safe_cell(v) for v in r])
         fill = PatternFill("solid", fgColor=_FILL[r[3]])
         for c in ws[ws.max_row]:
             c.fill = fill

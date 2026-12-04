@@ -41,6 +41,8 @@ The filters:
 | Support Giver | the agent who handled the ticket (list of names on existing forms) |
 | Ministry | All / Submitted / Not submitted (staff only) |
 
+**Export to Excel** (above the table) downloads every document matching the current filters, not only the 100 shown, with status, dates, issue and resolution text. A second sheet lists the filters used. Staff also get the Ministry columns. **Export scans** (reviewers) is different: it downloads the signed scans of selected rows as a ZIP.
+
 The table shows document number, ticket number, school, region, support giver, completion date,
 actions and the collection status. At most the newest **100** documents are shown; narrow the
 search if you need older ones.

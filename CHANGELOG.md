@@ -5,6 +5,10 @@
 ### Added
 - Filter by support giver (dropdown of names on existing forms).
 - Simple / Advanced filter modes (remembered per browser).
+- Export to Excel of the filtered list (all matches); the signed-scan ZIP button is renamed "Export scans".
+
+### Security
+- Excel exports (incl. the number register) neutralise cell values starting with `=`, `+`, `-`, `@` (formula injection).
 - **Ministry hand-in tracking**: designated users (`MINISTRY_SUBMIT_LOGINS`) mark a Collected form's hard copy as submitted to the Ministry (date + who, audited, undoable); new Ministry column and filter for staff.
 - Search by completion date range (From / To) with quick periods (Today, This week, This month, Last month, This year), replacing the single-date filter.
 

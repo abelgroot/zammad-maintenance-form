@@ -30,6 +30,7 @@ from app.doc_registry import (
     set_signed_file,
     reject_signed_file,
 )
+from app.excel_export import build_xlsx
 from app.pdf_generator import render_pdf
 from app.site_auth import SiteUser, require_zammad_user
 from app.sync import sync_document_with_ticket
@@ -323,6 +324,56 @@ async def documents_search(
         organization_id=user.organization_id if user.is_school else None,
     )
     return [_public(r, user) for r in rows]
+
+
+_EXPORT_MAX_ROWS = 20000
+
+
+@app.get("/documents/export.xlsx")
+async def documents_export(
+    doc_number: str | None = None,
+    school_name: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    signed_collected: bool | None = None,
+    ministry_submitted: bool | None = None,
+    support_giver: str | None = None,
+    user: SiteUser = Depends(require_zammad_user),
+):
+    """The filtered list as Excel, same filters and visibility as the search
+    (schools: own organization only, no Ministry columns), without the
+    100-row display cap."""
+    filters = {
+        "Document No.": doc_number, "School name": school_name, "Completed from": date_from,
+        "Completed to": date_to, "Support giver": support_giver,
+        "Collected": None if signed_collected is None else ("Yes" if signed_collected else "No"),
+        "Submitted to Ministry": None if ministry_submitted is None or user.is_school
+        else ("Yes" if ministry_submitted else "No"),
+    }
+    rows = search_documents(
+        doc_number=doc_number,
+        school_name=school_name,
+        date_from=date_from,
+        date_to=date_to,
+        signed_collected=signed_collected,
+        ministry_submitted=None if user.is_school else ministry_submitted,
+        support_giver=support_giver,
+        organization_id=user.organization_id if user.is_school else None,
+        limit=_EXPORT_MAX_ROWS,
+    )
+    data = await run_in_threadpool(
+        build_xlsx, [_public(r, user) for r in rows], not user.is_school, filters
+    )
+    audit_log.log(user.login, "export_excel", details=f"{len(rows)} documents; " + ", ".join(
+        f"{k}={v}" for k, v in filters.items() if v not in (None, "")))
+    return StreamingResponse(
+        io.BytesIO(data),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": f"attachment; filename=maintenance-forms-{datetime.now():%Y-%m-%d}.xlsx",
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @app.get("/documents/support-givers")
