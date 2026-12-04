@@ -65,3 +65,15 @@ def test_ministry_flag_survives_reopen():
     d.set_ministry_submitted(1, True, "boss@example.org")
     d.reset_for_rework(1, reopened=True)
     assert len(d.search_documents(ministry_submitted=True)) == 1
+
+
+def test_support_giver_filter_and_list():
+    for tid, name, org in ((1, "Kaleb", 7), (2, "Meles", 8), (3, "Kaleb", 8)):
+        d.get_or_create_doc_number(tid, str(100 + tid))
+        c = d._connect()
+        c.execute("UPDATE documents SET support_giver_name=?, organization_id=? WHERE ticket_id=?", (name, org, tid))
+        c.commit(); c.close()
+    assert len(d.search_documents(support_giver="Kaleb")) == 2
+    assert len(d.search_documents(support_giver="Kal")) == 0  # exact match only
+    assert d.list_support_givers() == ["Kaleb", "Meles"]
+    assert d.list_support_givers(organization_id=7) == ["Kaleb"]

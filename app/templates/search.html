@@ -53,6 +53,8 @@
     padding: 8px 10px; border: 1px solid var(--grey-border); border-radius: 7px; font-size: 13px; min-width: 160px;
     font-family: inherit;
   }
+  /* Simple mode hides the extra filters; Advanced shows them. */
+  form#search-form:not(.advanced) .adv { display: none !important; }
   form#search-form input:focus, form#search-form select:focus { outline: 2px solid #a9c1e6; border-color: var(--navy); }
   .btn { padding: 9px 18px; border: none; border-radius: 7px; cursor: pointer; font-size: 13px; font-weight: 600;
     transition: background .15s, transform .05s; }
@@ -177,16 +179,21 @@
         <option value="custom">Custom range</option>
       </select>
     </label>
-    <label>Completed From<input type="date" name="date_from" id="date-from" onchange="onDateEdited()"></label>
-    <label>Completed To<input type="date" name="date_to" id="date-to" onchange="onDateEdited()"></label>
-    <label>Collected
+    <label class="adv">Completed From<input type="date" name="date_from" id="date-from" onchange="onDateEdited()"></label>
+    <label class="adv">Completed To<input type="date" name="date_to" id="date-to" onchange="onDateEdited()"></label>
+    <label class="adv">Collected
       <select name="signed_collected">
         <option value="">All</option>
         <option value="true">Collected</option>
         <option value="false">Not collected</option>
       </select>
     </label>
-    <label id="ministry-filter" style="display:none">Ministry
+    <label class="adv">Support Giver
+      <select name="support_giver" id="support-giver-select">
+        <option value="">All</option>
+      </select>
+    </label>
+    <label id="ministry-filter" class="adv" style="display:none">Ministry
       <select name="ministry_submitted">
         <option value="">All</option>
         <option value="true">Submitted</option>
@@ -195,6 +202,8 @@
     </label>
     <button type="submit" class="btn btn-primary">Search</button>
     <button type="button" class="btn btn-ghost" onclick="clearFilters()">Clear</button>
+    <button type="button" class="btn btn-ghost" id="mode-toggle" onclick="setAdvanced(!form.classList.contains('advanced'), true)"
+            aria-expanded="false">Advanced &#9662;</button>
   </form>
 
   <div id="results"><div class="loading">Loading documents&hellip;</div></div>
@@ -255,6 +264,31 @@ function clearFilters() {
   runSearch();
 }
 
+// Simple / Advanced filter mode, remembered per browser. Leaving Advanced
+// clears the filters it hides, so nothing invisible narrows the results.
+function setAdvanced(on, userAction) {
+  form.classList.toggle('advanced', on);
+  const btn = document.getElementById('mode-toggle');
+  btn.innerHTML = on ? 'Simple &#9652;' : 'Advanced &#9662;';
+  btn.setAttribute('aria-expanded', String(on));
+  try { localStorage.setItem('filterMode', on ? 'advanced' : 'simple'); } catch (e) {}
+  if (!on && userAction) {
+    let changed = false;
+    for (const name of ['signed_collected', 'support_giver', 'ministry_submitted']) {
+      const el = form.elements[name];
+      if (el && el.value) { el.value = ''; changed = true; }
+    }
+    if (document.getElementById('period-select').value === 'custom') {
+      document.getElementById('period-select').value = '';
+      document.getElementById('date-from').value = '';
+      document.getElementById('date-to').value = '';
+      syncDateLimits();
+      changed = true;
+    }
+    if (changed) runSearch();
+  }
+}
+
 function isoDay(d) {
   const p = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
@@ -262,7 +296,7 @@ function isoDay(d) {
 
 // Fills From/To for a quick period (weeks start on Monday) and searches.
 function applyPeriod(period) {
-  if (period === 'custom') { document.getElementById('date-from').focus(); return; }
+  if (period === 'custom') { setAdvanced(true, false); document.getElementById('date-from').focus(); return; }
   const now = new Date();
   const y = now.getFullYear(), m = now.getMonth();
   let from = '', to = '';
@@ -761,6 +795,7 @@ async function runSearch() {
   if (fd.get('date_to')) params.set('date_to', fd.get('date_to'));
   if (fd.get('signed_collected')) params.set('signed_collected', fd.get('signed_collected'));
   if (fd.get('ministry_submitted')) params.set('ministry_submitted', fd.get('ministry_submitted'));
+  if (fd.get('support_giver')) params.set('support_giver', fd.get('support_giver'));
 
   results.innerHTML = '<div class="loading">Searching&hellip;</div>';
 
@@ -921,8 +956,25 @@ form.addEventListener('submit', (e) => { e.preventDefault(); runSearch(); });
 // rendering reads canEdit — otherwise a fast search response racing ahead
 // of the whoami response would render with canEdit still at its false
 // default, silently hiding Edit and disabling the checkbox.
+async function loadSupportGivers() {
+  try {
+    const res = await fetch('documents/support-givers');
+    if (!res.ok) return;
+    const sel = document.getElementById('support-giver-select');
+    for (const name of await res.json()) {
+      const opt = document.createElement('option');
+      opt.value = name; opt.textContent = name;  // textContent: no HTML injection
+      sel.appendChild(opt);
+    }
+  } catch (e) { /* the filter just stays at "All" */ }
+}
+
 (async () => {
+  let mode = 'simple';
+  try { mode = localStorage.getItem('filterMode') || 'simple'; } catch (e) {}
+  setAdvanced(mode === 'advanced', false);
   await loadWhoami();
+  loadSupportGivers();
   await runSearch();
 })();
 </script>

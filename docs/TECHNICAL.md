@@ -83,7 +83,8 @@ require a same-origin `Origin`/`Referer`.
 | `GET /health` | anyone | liveness |
 | `GET /` | signed in | search UI |
 | `GET /whoami` | signed in | role and capability flags for the UI |
-| `GET /documents/search` | signed in (schools scoped to own org) | filters: `doc_number`, `school_name`, `date`, `date_from`, `date_to` (DD-MM-YYYY or YYYY-MM-DD), `signed_collected`, `ministry_submitted` |
+| `GET /documents/search` | signed in (schools scoped to own org) | filters: `doc_number`, `school_name`, `date`, `date_from`, `date_to` (DD-MM-YYYY or YYYY-MM-DD), `signed_collected`, `ministry_submitted`, `support_giver` (exact name) |
+| `GET /documents/support-givers` | signed in (schools: own org) | distinct names for the filter |
 | `GET /documents/{n}/pdf[?download=true]` | school own org; staff view; download only owner/full | the PDF |
 | `POST /documents/{n}/edit` | owner / full | override issue & resolution, regenerate PDF |
 | `POST /documents/{n}/upload-signed` | own school / owner | multipart scan |

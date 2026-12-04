@@ -21,6 +21,7 @@ from app.doc_registry import (
     delete_document,
     _archive_signed,
     get_document_row,
+    list_support_givers,
     reset_for_rework,
     search_documents,
     set_overrides,
@@ -303,6 +304,7 @@ async def documents_search(
     date_to: str | None = None,
     signed_collected: bool | None = None,
     ministry_submitted: bool | None = None,
+    support_giver: str | None = None,
     user: SiteUser = Depends(require_zammad_user),
 ):
     # Every logged-in staff member can see (view) every document company-
@@ -317,9 +319,16 @@ async def documents_search(
         date_to=date_to,
         signed_collected=signed_collected,
         ministry_submitted=ministry_submitted,
+        support_giver=support_giver,
         organization_id=user.organization_id if user.is_school else None,
     )
     return [_public(r, user) for r in rows]
+
+
+@app.get("/documents/support-givers")
+async def documents_support_givers(user: SiteUser = Depends(require_zammad_user)):
+    """Names for the Support Giver filter (a school only sees its own)."""
+    return list_support_givers(organization_id=user.organization_id if user.is_school else None)
 
 
 def _get_document(doc_number: str) -> dict:

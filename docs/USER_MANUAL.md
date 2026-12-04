@@ -24,7 +24,12 @@ School opens a ticket ─► Agent fixes the problem and closes the ticket
 
 ## 3. The Forms page
 
-Top right shows who you are and your role. Use the search box row to filter:
+Top right shows who you are and your role. The filter bar has two modes:
+
+- **Simple** (default): Document No., School Name and Completed Period.
+- **Advanced** (click **Advanced ▾**): adds Completed From / To, Collected, Support Giver and Ministry. Click **Simple ▴** to go back; this clears the advanced filters. Your browser remembers the mode you last used. Choosing *Custom range* opens Advanced automatically.
+
+The filters:
 
 | Filter | Meaning |
 |--------|---------|
@@ -33,6 +38,7 @@ Top right shows who you are and your role. Use the search box row to filter:
 | Completed Period | quick choice: Today, This week, This month, Last month, This year (fills the two dates below) |
 | Completed From / To | completion date range; leave one empty for "from this date on" or "up to this date" |
 | Collected | All / Collected / Not collected |
+| Support Giver | the agent who handled the ticket (list of names on existing forms) |
 | Ministry | All / Submitted / Not submitted (staff only) |
 
 The table shows document number, ticket number, school, region, support giver, completion date,

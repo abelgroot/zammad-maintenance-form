@@ -437,6 +437,22 @@ def _like(value: str) -> str:
     return value.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def list_support_givers(organization_id: int | None = None) -> list[str]:
+    """Distinct support-giver names on live documents, for the filter list.
+    `organization_id` scopes it to one school's documents."""
+    conn = _connect()
+    try:
+        sql = ("SELECT DISTINCT support_giver_name FROM documents WHERE deleted_at IS NULL "
+               "AND support_giver_name IS NOT NULL AND support_giver_name != ''")
+        params: list = []
+        if organization_id is not None:
+            sql += " AND organization_id = ?"
+            params.append(organization_id)
+        return [r[0] for r in conn.execute(sql + " ORDER BY support_giver_name COLLATE NOCASE", params)]
+    finally:
+        conn.close()
+
+
 def search_documents(
     doc_number: str | None = None,
     school_name: str | None = None,
@@ -447,6 +463,7 @@ def search_documents(
     organization_id: int | None = None,
     signed_collected: bool | None = None,
     ministry_submitted: bool | None = None,
+    support_giver: str | None = None,
     exact: bool = False,
     limit: int = 100,
 ) -> list[dict]:
@@ -489,6 +506,9 @@ def search_documents(
         if signed_collected is not None:
             clauses.append("signed_collected = ?")
             params.append(1 if signed_collected else 0)
+        if support_giver:
+            clauses.append("support_giver_name = ?")
+            params.append(support_giver.strip())
         if ministry_submitted is not None:
             clauses.append("ministry_submitted_at IS NOT NULL" if ministry_submitted else "ministry_submitted_at IS NULL")
 
