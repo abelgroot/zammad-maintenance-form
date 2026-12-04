@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased (2026-11)
+## Unreleased
+
+### Added
+- **Ministry hand-in tracking**: designated users (`MINISTRY_SUBMIT_LOGINS`) mark a Collected form's hard copy as submitted to the Ministry (date + who, audited, undoable); new Ministry column and filter for staff.
+- Search by completion date range (From / To) with quick periods (Today, This week, This month, Last month, This year), replacing the single-date filter.
+
+## 2026-11-20
 
 ### Security
 - Jinja autoescape for the PDF template; HTML-escape every field in the web UI; remove injectable inline handlers.

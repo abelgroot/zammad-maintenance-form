@@ -40,7 +40,7 @@ school fields (`school_name`, `region`, `school_id`, `organization_id`), `date_o
 `date_of_support_completion` (`DD-MM-YYYY`), `pdf_path`, `owner_login`, `support_giver_name`,
 `detail_issue`, `resolution_method` (+ `_override` columns for manual edits), `signed_collected`,
 `signed_file_path`, `signed_rejected_at`, `signed_reject_reason`, `ticket_open`, `reopened_at`,
-`zammad_close_at`, `deleted_at` (tombstone), `created_at`, `updated_at`.
+`zammad_close_at`, `deleted_at` (tombstone), `ministry_submitted_at`/`_by` (hard copy handed in; not reset on reopen; hidden from schools), `created_at`, `updated_at`.
 `year_counters(year, last_seq)` drives numbering `MSF-<year>-<seq:05d>`.
 `access_grants(login, role, can_toggle_signed, note, updated_at)`.
 Audit and sync tables live in the same output directory (see `audit_log.py`, `sync_log.py`).
@@ -83,13 +83,14 @@ require a same-origin `Origin`/`Referer`.
 | `GET /health` | anyone | liveness |
 | `GET /` | signed in | search UI |
 | `GET /whoami` | signed in | role and capability flags for the UI |
-| `GET /documents/search` | signed in (schools scoped to own org) | filters: `doc_number`, `school_name`, `date`, `date_from`, `date_to`, `signed_collected` |
+| `GET /documents/search` | signed in (schools scoped to own org) | filters: `doc_number`, `school_name`, `date`, `date_from`, `date_to` (DD-MM-YYYY or YYYY-MM-DD), `signed_collected`, `ministry_submitted` |
 | `GET /documents/{n}/pdf[?download=true]` | school own org; staff view; download only owner/full | the PDF |
 | `POST /documents/{n}/edit` | owner / full | override issue & resolution, regenerate PDF |
 | `POST /documents/{n}/upload-signed` | own school / owner | multipart scan |
 | `GET /documents/{n}/signed-file` | school own, owner, full, reviewer | the scan |
 | `POST /documents/{n}/signed` | reviewer / full | Accept / Undo |
 | `POST /documents/{n}/reject-signed` | reviewer / full | Reject with reason |
+| `POST /documents/{n}/ministry` `{submitted}` | `MINISTRY_SUBMIT_LOGINS` | record / undo hand-in to the Ministry (requires Collected; 409 otherwise) |
 | `POST /documents/{n}/sync` | owner / reviewer / full | manual sync |
 | `DELETE /documents/{n}` | `DOCUMENT_DELETE_LOGINS` | soft delete |
 | `GET /documents/signed-files/zip?doc_numbers=a,b` | reviewer / full | bulk ZIP |

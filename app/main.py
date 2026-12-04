@@ -24,6 +24,7 @@ from app.doc_registry import (
     reset_for_rework,
     search_documents,
     set_overrides,
+    set_ministry_submitted,
     set_signed_collected,
     set_signed_file,
     reject_signed_file,
@@ -202,15 +203,21 @@ async def whoami(user: SiteUser = Depends(require_zammad_user)):
         "can_toggle_signed": user.can_toggle_signed,
         "can_delete_documents": user.can_delete_documents,
         "can_view_register": user.can_view_register,
+        "can_mark_ministry": user.can_mark_ministry,
     }
 
 
-def _public(doc: dict) -> dict:
+_SCHOOL_HIDDEN = {"ministry_submitted_at", "ministry_submitted_by"}
+
+
+def _public(doc: dict, user: SiteUser | None = None) -> dict:
     """Strips internal-only fields before a document dict goes out over
     HTTP — callers keep the raw dict (with signed_file_path) for their own
     permission checks and file-serving, but clients only ever see
-    has_signed_file, never the filesystem path."""
-    return {k: v for k, v in doc.items() if k != "signed_file_path"}
+    has_signed_file, never the filesystem path. Ministry hand-in tracking is
+    internal to staff, so schools don't get it."""
+    hidden = {"signed_file_path"} | (_SCHOOL_HIDDEN if user is None or user.is_school else set())
+    return {k: v for k, v in doc.items() if k not in hidden}
 
 
 def _require_admin(user: SiteUser) -> None:
@@ -295,6 +302,7 @@ async def documents_search(
     date_from: str | None = None,
     date_to: str | None = None,
     signed_collected: bool | None = None,
+    ministry_submitted: bool | None = None,
     user: SiteUser = Depends(require_zammad_user),
 ):
     # Every logged-in staff member can see (view) every document company-
@@ -308,9 +316,10 @@ async def documents_search(
         date_from=date_from,
         date_to=date_to,
         signed_collected=signed_collected,
+        ministry_submitted=ministry_submitted,
         organization_id=user.organization_id if user.is_school else None,
     )
-    return [_public(r) for r in rows]
+    return [_public(r, user) for r in rows]
 
 
 def _get_document(doc_number: str) -> dict:
@@ -408,7 +417,7 @@ async def edit_document(
             f"resolution_method: {doc['resolution_method']!r} -> {edit.resolution_method!r}"
         ),
     )
-    return _public(search_documents(doc_number=doc_number, limit=1)[0])
+    return _public(_get_document(doc_number), user)
 
 
 class SignedCollected(BaseModel):
@@ -440,7 +449,35 @@ async def set_document_signed(
         target=doc_number,
         details=f"{bool(doc['signed_collected'])} -> {body.collected}",
     )
-    return _public(search_documents(doc_number=doc_number, limit=1)[0])
+    return _public(_get_document(doc_number), user)
+
+
+class MinistrySubmitted(BaseModel):
+    submitted: bool
+
+
+@app.post("/documents/{doc_number}/ministry")
+async def set_document_ministry(
+    doc_number: str,
+    body: MinistrySubmitted,
+    user: SiteUser = Depends(require_zammad_user),
+):
+    """Records that the signed hard copy was handed in to the Ministry office
+    (or undoes it). Only MINISTRY_SUBMIT_LOGINS; the document must already be
+    Collected, since only a collected hard copy can be handed in."""
+    if not user.can_mark_ministry:
+        raise HTTPException(status_code=403, detail="only designated users may record Ministry submission")
+    doc = _get_document(doc_number)
+    if body.submitted and not doc["signed_collected"]:
+        raise HTTPException(status_code=409, detail="accept the signed copy (Collected) before marking it submitted")
+    set_ministry_submitted(doc["ticket_id"], body.submitted, user.login)
+    audit_log.log(
+        user.login,
+        "set_ministry_submitted",
+        target=doc_number,
+        details=f"{bool(doc.get('ministry_submitted_at'))} -> {body.submitted}",
+    )
+    return _public(_get_document(doc_number), user)
 
 
 class RejectBody(BaseModel):
@@ -465,7 +502,7 @@ async def reject_document_signed(
     reason = body.reason.strip()[:500]
     reject_signed_file(doc["ticket_id"], reason)
     audit_log.log(user.login, "reject_signed_document", target=doc_number, details=reason or "no reason given")
-    return _public(search_documents(doc_number=doc_number, limit=1)[0])
+    return _public(_get_document(doc_number), user)
 
 
 @app.delete("/documents/{doc_number}")
@@ -498,7 +535,7 @@ async def sync_document(doc_number: str, user: SiteUser = Depends(require_zammad
         raise HTTPException(status_code=403, detail="not authorized to sync this document")
     outcome = await sync_document_with_ticket(doc["ticket_id"], actor=user.login)
     sync_log.log_event("manual", doc["ticket_id"], outcome, doc["ticket_number"])
-    return _public(search_documents(doc_number=doc_number, limit=1)[0])
+    return _public(_get_document(doc_number), user)
 
 
 @app.post("/documents/{doc_number}/upload-signed")
@@ -547,7 +584,7 @@ async def upload_signed_document(
         target=doc_number,
         details=f"{'re-uploaded' if doc.get('signed_file_path') else 'uploaded'} by {'school' if user.is_school else 'support agent'} ({file.filename})",
     )
-    return _public(search_documents(doc_number=doc_number, limit=1)[0])
+    return _public(_get_document(doc_number), user)
 
 
 @app.get("/documents/{doc_number}/signed-file")

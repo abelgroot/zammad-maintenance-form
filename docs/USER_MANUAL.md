@@ -30,8 +30,10 @@ Top right shows who you are and your role. Use the search box row to filter:
 |--------|---------|
 | Document No. | e.g. `MSF-2026-00011` (partial text works) |
 | School Name | partial name works |
-| Support Completed On | exact completion date |
+| Completed Period | quick choice: Today, This week, This month, Last month, This year (fills the two dates below) |
+| Completed From / To | completion date range; leave one empty for "from this date on" or "up to this date" |
 | Collected | All / Collected / Not collected |
+| Ministry | All / Submitted / Not submitted (staff only) |
 
 The table shows document number, ticket number, school, region, support giver, completion date,
 actions and the collection status. At most the newest **100** documents are shown; narrow the
@@ -74,6 +76,17 @@ You can replace a scan with **Re-upload** while it is still *Pending Review*. Af
 - **Reject** asks for a corrected scan; give a short reason (max 500 characters). A rejected scan is archived.
 - **Export** (button above the table) lets you tick documents and download their signed scans as one ZIP.
 - Accepting is also possible without an upload (for example the paper arrived by post).
+
+## 6a. Ministry hand-in (designated users only)
+
+After a form is **Collected**, the signed paper copy is taken to the Ministry office. The
+**Ministry** column records this. Staff can see it, and schools don't.
+
+- **Mark submitted** appears only for the designated users and only on *Collected* forms. Click it
+  when the hard copy has been handed in. The column then shows **Submitted DD-MM-YYYY**; hover to see who recorded it.
+- **Undo** removes the mark if it was set by mistake.
+- Use the **Ministry** filter (*Not submitted*) with **Collected = Collected** to list what still has to go to the Ministry.
+- Reopening a ticket does not clear the mark, because the paper was physically handed in.
 
 ## 7. Administrators (extra panels)
 

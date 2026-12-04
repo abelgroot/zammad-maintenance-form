@@ -166,12 +166,31 @@
   <form id="search-form" class="card">
     <label>Document No.<input type="text" name="doc_number" placeholder="MSF-2026-00001"></label>
     <label>School Name<input type="text" name="school_name" placeholder="e.g. Chancha"></label>
-    <label>Support Completed On<input type="date" name="date"></label>
+    <label>Completed Period
+      <select name="period" id="period-select" onchange="applyPeriod(this.value)">
+        <option value="">All time</option>
+        <option value="today">Today</option>
+        <option value="week">This week</option>
+        <option value="month">This month</option>
+        <option value="last_month">Last month</option>
+        <option value="year">This year</option>
+        <option value="custom">Custom range</option>
+      </select>
+    </label>
+    <label>Completed From<input type="date" name="date_from" id="date-from" onchange="onDateEdited()"></label>
+    <label>Completed To<input type="date" name="date_to" id="date-to" onchange="onDateEdited()"></label>
     <label>Collected
       <select name="signed_collected">
         <option value="">All</option>
         <option value="true">Collected</option>
         <option value="false">Not collected</option>
+      </select>
+    </label>
+    <label id="ministry-filter" style="display:none">Ministry
+      <select name="ministry_submitted">
+        <option value="">All</option>
+        <option value="true">Submitted</option>
+        <option value="false">Not submitted</option>
       </select>
     </label>
     <button type="submit" class="btn btn-primary">Search</button>
@@ -196,12 +215,6 @@ const form = document.getElementById('search-form');
 const results = document.getElementById('results');
 let lastRows = [];
 
-function toDDMMYYYY(isoDate) {
-  if (!isoDate) return '';
-  const [y, m, d] = isoDate.split('-');
-  return `${d}-${m}-${y}`;
-}
-
 function escapeHtml(s) {
   return (s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
@@ -212,6 +225,7 @@ let canEdit = false;
 let canToggleSigned = false;
 let canDeleteDocuments = false;
 let canViewRegister = false;
+let canMarkMinistry = false;
 let myLogin = '';
 let selectedForZip = new Set();
 let exportMode = false;
@@ -237,7 +251,46 @@ function canAccessSigned(row) {
 
 function clearFilters() {
   form.reset();
+  syncDateLimits();
   runSearch();
+}
+
+function isoDay(d) {
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+// Fills From/To for a quick period (weeks start on Monday) and searches.
+function applyPeriod(period) {
+  if (period === 'custom') { document.getElementById('date-from').focus(); return; }
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth();
+  let from = '', to = '';
+  if (period === 'today') { from = to = isoDay(now); }
+  else if (period === 'week') {
+    const start = new Date(now); start.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+    from = isoDay(start); to = isoDay(now);
+  }
+  else if (period === 'month') { from = isoDay(new Date(y, m, 1)); to = isoDay(now); }
+  else if (period === 'last_month') { from = isoDay(new Date(y, m - 1, 1)); to = isoDay(new Date(y, m, 0)); }
+  else if (period === 'year') { from = isoDay(new Date(y, 0, 1)); to = isoDay(now); }
+  document.getElementById('date-from').value = from;
+  document.getElementById('date-to').value = to;
+  syncDateLimits();
+  runSearch();
+}
+
+// Typing a date by hand switches the period to "Custom range".
+function onDateEdited() {
+  const f = document.getElementById('date-from'), t = document.getElementById('date-to');
+  if (f.value && t.value && f.value > t.value) [f.value, t.value] = [t.value, f.value];
+  document.getElementById('period-select').value = (f.value || t.value) ? 'custom' : '';
+  syncDateLimits();
+}
+
+function syncDateLimits() {
+  const f = document.getElementById('date-from'), t = document.getElementById('date-to');
+  t.min = f.value || ''; f.max = t.value || '';
 }
 
 async function loadWhoami() {
@@ -250,6 +303,8 @@ async function loadWhoami() {
     canToggleSigned = me.can_toggle_signed;
     canDeleteDocuments = me.can_delete_documents;
     canViewRegister = me.can_view_register;
+    canMarkMinistry = !!me.can_mark_ministry;
+    if (!me.is_school) document.getElementById('ministry-filter').style.display = '';
     myLogin = me.login;
     const whoami = document.getElementById('whoami');
     whoami.innerHTML = `
@@ -630,6 +685,41 @@ async function syncDocument(docNumber) {
   runSearch();
 }
 
+function fmtDay(iso) {
+  if (!iso) return '';
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  return `${d}-${m}-${y}`;
+}
+
+// Hard copy handed in to the Ministry office. Staff see it; only the
+// designated users (MINISTRY_SUBMIT_LOGINS) can change it.
+function ministryCell(r) {
+  if (r.ministry_submitted_at) {
+    return `<div class="cell-row">
+      <span class="badge full" title="Recorded by ${escapeHtml(r.ministry_submitted_by || '')}">Submitted ${escapeHtml(fmtDay(r.ministry_submitted_at))}</span>
+      ${canMarkMinistry ? `<button class="icon-btn danger" onclick="setMinistry('${escapeHtml(r.doc_number)}', false)">Undo</button>` : ''}
+    </div>`;
+  }
+  if (canMarkMinistry && r.signed_collected) {
+    return `<div class="cell-row"><button class="icon-btn" title="The signed hard copy was handed in to the Ministry office" onclick="setMinistry('${escapeHtml(r.doc_number)}', true)">Mark submitted</button></div>`;
+  }
+  return `<span class="badge read_only" title="${r.signed_collected ? 'Not yet handed in to the Ministry' : 'Collect the signed copy first'}">Not submitted</span>`;
+}
+
+async function setMinistry(docNumber, submitted) {
+  const res = await fetch(`documents/${encodeURIComponent(docNumber)}/ministry`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ submitted }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    alert(err.detail || 'Could not update the Ministry status.');
+    return;
+  }
+  runSearch();
+}
+
 async function acceptSigned(docNumber, collected) {
   const res = await fetch(`documents/${encodeURIComponent(docNumber)}/signed`, {
     method: 'POST',
@@ -666,8 +756,11 @@ async function runSearch() {
   const params = new URLSearchParams();
   if (fd.get('doc_number')) params.set('doc_number', fd.get('doc_number'));
   if (fd.get('school_name')) params.set('school_name', fd.get('school_name'));
-  if (fd.get('date')) params.set('date', toDDMMYYYY(fd.get('date')));
+  // Sent as YYYY-MM-DD; the server compares in calendar order.
+  if (fd.get('date_from')) params.set('date_from', fd.get('date_from'));
+  if (fd.get('date_to')) params.set('date_to', fd.get('date_to'));
   if (fd.get('signed_collected')) params.set('signed_collected', fd.get('signed_collected'));
+  if (fd.get('ministry_submitted')) params.set('ministry_submitted', fd.get('ministry_submitted'));
 
   results.innerHTML = '<div class="loading">Searching&hellip;</div>';
 
@@ -704,6 +797,7 @@ function exitExportMode() {
 function renderTable() {
   const rows = lastRows;
   const showExportColumn = canToggleSigned && exportMode;
+  const showMinistry = !isSchool;
 
   const body = rows.map((r, idx) => {
     const editable = canEditRow(r);
@@ -756,9 +850,10 @@ function renderTable() {
         ${editable || canToggleSigned ? `<button class="icon-btn" title="Sync with Zammad (picks up a reopened or re-closed ticket)" onclick="syncDocument('${r.doc_number}')">&#8635;</button>` : ''}
       </div></td>
       <td class="checkbox-cell">${collectedCell}</td>
+      ${showMinistry ? `<td class="checkbox-cell">${ministryCell(r)}</td>` : ''}
     </tr>
     <tr class="detail-row" id="detail-${idx}" style="display:none">
-      <td colspan="${showExportColumn ? 9 : 8}">
+      <td colspan="${(showExportColumn ? 9 : 8) + (showMinistry ? 1 : 0)}">
         <div class="detail-grid">
           <div>
             <label>Detail Issue</label>
@@ -793,7 +888,7 @@ function renderTable() {
     <div class="table-scroll">
       <table>
         <thead><tr>
-          ${showExportColumn ? '<th>Bulk Export</th>' : ''}<th>Document No.</th><th>Ticket #</th><th>School</th><th>Region</th><th>Support Giver</th><th>Completed</th><th>Actions</th><th>Collected</th>
+          ${showExportColumn ? '<th>Bulk Export</th>' : ''}<th>Document No.</th><th>Ticket #</th><th>School</th><th>Region</th><th>Support Giver</th><th>Completed</th><th>Actions</th><th>Collected</th>${showMinistry ? '<th>Ministry</th>' : ''}
         </tr></thead>
         <tbody>${body}</tbody>
       </table>

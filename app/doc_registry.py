@@ -31,6 +31,10 @@ _NEW_COLUMNS = {
     # next upload. The school sees the reason and uploads a corrected scan.
     "signed_rejected_at": "TEXT",
     "signed_reject_reason": "TEXT",
+    # When/by whom the signed hard copy was handed in to the Ministry office.
+    # A physical fact, so a ticket reopen does not clear it.
+    "ministry_submitted_at": "TEXT",
+    "ministry_submitted_by": "TEXT",
 }
 
 
@@ -179,6 +183,20 @@ def set_overrides(ticket_id: int, detail_issue: str, resolution_method: str) -> 
                     datetime.now().isoformat(),
                     ticket_id,
                 ),
+            )
+    finally:
+        conn.close()
+
+
+def set_ministry_submitted(ticket_id: int, submitted: bool, by: str) -> None:
+    now = datetime.now().isoformat(timespec="seconds")
+    conn = _connect()
+    try:
+        with conn:
+            conn.execute(
+                "UPDATE documents SET ministry_submitted_at = ?, ministry_submitted_by = ?, updated_at = ? "
+                "WHERE ticket_id = ?",
+                (now if submitted else None, by if submitted else None, now, ticket_id),
             )
     finally:
         conn.close()
@@ -428,6 +446,7 @@ def search_documents(
     owner_login: str | None = None,
     organization_id: int | None = None,
     signed_collected: bool | None = None,
+    ministry_submitted: bool | None = None,
     exact: bool = False,
     limit: int = 100,
 ) -> list[dict]:
@@ -470,6 +489,8 @@ def search_documents(
         if signed_collected is not None:
             clauses.append("signed_collected = ?")
             params.append(1 if signed_collected else 0)
+        if ministry_submitted is not None:
+            clauses.append("ministry_submitted_at IS NOT NULL" if ministry_submitted else "ministry_submitted_at IS NULL")
 
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         rows = conn.execute(
@@ -479,7 +500,8 @@ def search_documents(
                    pdf_path, owner_login, support_giver_name, organization_id,
                    detail_issue, resolution_method, signed_collected,
                    signed_file_path, ticket_open, created_at,
-                   signed_rejected_at, signed_reject_reason
+                   signed_rejected_at, signed_reject_reason,
+                   ministry_submitted_at, ministry_submitted_by
             FROM documents
             {where}
             ORDER BY created_at DESC

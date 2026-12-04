@@ -23,6 +23,7 @@ Copy `.env.example` to `.env`. **Never commit `.env`.**
 | `SIGNED_TOGGLE_LOGINS` | Seed list of reviewers who may Accept/Reject (later managed in the Access panel) |
 | `DOCUMENT_DELETE_LOGINS` | Who may delete documents. Env-only, not editable in the UI |
 | `NUMBER_REGISTER_LOGINS` | Who may download the number register. Env-only |
+| `MINISTRY_SUBMIT_LOGINS` | Who may mark a signed hard copy as handed in to the Ministry. Env-only |
 | `RECONCILE_ENABLED` / `RECONCILE_INTERVAL_SECONDS` / `RECONCILE_SINCE` | 5-minute safety net; tickets closed before `RECONCILE_SINCE` (YYYY-MM-DD) with no document are ignored |
 | `OUTPUT_DIR` | Where PDFs, scans and SQLite files live (`/srv/output` in Docker) |
 | `CONTRACT_TITLE` | Banner text printed on every form |

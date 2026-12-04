@@ -112,6 +112,13 @@ def can_view_register(login: str) -> bool:
     return login.strip().lower() in allowed
 
 
+def can_mark_ministry(login: str) -> bool:
+    """Marking a hard copy as submitted to the Ministry is private to
+    MINISTRY_SUBMIT_LOGINS (env-only)."""
+    allowed = {s.strip().lower() for s in settings.ministry_submit_logins.split(",") if s.strip()}
+    return login.strip().lower() in allowed
+
+
 def get_role(login: str) -> str:
     conn = _connect()
     try:

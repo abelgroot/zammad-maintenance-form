@@ -45,3 +45,23 @@ def test_exact_lookup():
     n = d.get_or_create_doc_number(1, "100")
     assert d.search_documents(doc_number=n, exact=True)[0]["doc_number"] == n
     assert d.search_documents(doc_number=n[:-1], exact=True) == []
+
+
+def test_ministry_flag_set_filter_and_undo():
+    d.get_or_create_doc_number(1, "100")
+    d.get_or_create_doc_number(2, "101")
+    d.set_ministry_submitted(1, True, "boss@example.org")
+    row = d.search_documents(doc_number=d.get_or_create_doc_number(1, "100"), exact=True)[0]
+    assert row["ministry_submitted_at"] and row["ministry_submitted_by"] == "boss@example.org"
+    assert len(d.search_documents(ministry_submitted=True)) == 1
+    assert len(d.search_documents(ministry_submitted=False)) == 1
+    d.set_ministry_submitted(1, False, "boss@example.org")
+    assert d.search_documents(ministry_submitted=True) == []
+
+
+def test_ministry_flag_survives_reopen():
+    d.get_or_create_doc_number(1, "100")
+    d.set_signed_collected(1, True)
+    d.set_ministry_submitted(1, True, "boss@example.org")
+    d.reset_for_rework(1, reopened=True)
+    assert len(d.search_documents(ministry_submitted=True)) == 1

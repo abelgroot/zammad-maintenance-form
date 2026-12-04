@@ -51,6 +51,10 @@ class Settings(BaseSettings):
     # tracking file of every number issued, including deleted ones).
     number_register_logins: str = ""
 
+    # Only these logins may mark that the signed hard copy was handed in to the
+    # Ministry office. Env-only, like delete: not role-based, not editable in the UI.
+    ministry_submit_logins: str = ""
+
     # Safety switch: while False, the app only generates PDFs to disk and
     # never calls back into Zammad to attach files or post notes.
     write_back_to_zammad: bool = False

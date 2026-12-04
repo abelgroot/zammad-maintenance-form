@@ -26,6 +26,7 @@ class SiteUser:
     can_toggle_signed: bool
     can_delete_documents: bool = False
     can_view_register: bool = False
+    can_mark_ministry: bool = False
 
     @property
     def is_full_access(self) -> bool:
@@ -115,6 +116,7 @@ async def require_zammad_user(request: Request) -> SiteUser:
             can_toggle_signed=role == "full" or access_control.can_toggle_signed(login),
             can_delete_documents=access_control.can_delete_documents(login),
             can_view_register=access_control.can_view_register(login),
+            can_mark_ministry=access_control.can_mark_ministry(login),
         )
 
     if _CUSTOMER_ROLE_ID in role_ids:
