@@ -55,6 +55,8 @@
   }
   /* Simple mode hides the extra filters; Advanced shows them. */
   form#search-form:not(.advanced) .adv { display: none !important; }
+  form#search-form.advanced input, form#search-form.advanced select { min-width: 128px; }
+  .filter-actions { display: flex; gap: 8px; align-items: flex-end; }
   form#search-form input:focus, form#search-form select:focus { outline: 2px solid #a9c1e6; border-color: var(--navy); }
   .btn { padding: 9px 18px; border: none; border-radius: 7px; cursor: pointer; font-size: 13px; font-weight: 600;
     transition: background .15s, transform .05s; }
@@ -200,10 +202,12 @@
         <option value="false">Not submitted</option>
       </select>
     </label>
-    <button type="submit" class="btn btn-primary">Search</button>
-    <button type="button" class="btn btn-ghost" onclick="clearFilters()">Clear</button>
-    <button type="button" class="btn btn-ghost" id="mode-toggle" onclick="setAdvanced(!form.classList.contains('advanced'), true)"
-            aria-expanded="false">Advanced &#9662;</button>
+    <span class="filter-actions">
+      <button type="submit" class="btn btn-primary">Search</button>
+      <button type="button" class="btn btn-ghost" onclick="clearFilters()">Clear</button>
+      <button type="button" class="btn btn-ghost" id="mode-toggle" onclick="setAdvanced(!form.classList.contains('advanced'), true)"
+              aria-expanded="false">Advanced &#9662;</button>
+    </span>
   </form>
 
   <div id="results"><div class="loading">Loading documents&hellip;</div></div>
