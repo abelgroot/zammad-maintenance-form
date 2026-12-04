@@ -27,7 +27,7 @@ organisation), and a registry export that explains every number ever issued.
 
 ## Documentation
 
-- [User manual](docs/USER_MANUAL.md) – for schools, support agents and reviewers
+- [Staff user manual](docs/USER_MANUAL.md) – for support agents, reviewers and administrators (schools have a separate illustrated guide)
 - [Administrator guide](docs/ADMIN_GUIDE.md) – install, configure, deploy, back up, troubleshoot
 - [Technical documentation](docs/TECHNICAL.md) – architecture, data model, API, workflows
 - [Security notes](docs/SECURITY.md) – threat model, controls, how to report an issue

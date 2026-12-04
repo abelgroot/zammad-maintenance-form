@@ -5,6 +5,7 @@
 ### Added
 - Filter by support giver (dropdown of names on existing forms).
 - Simple / Advanced filter modes (remembered per browser).
+- Staff user manual rewritten (filters, Excel, Ministry hand-in, roles, everyday recipes); corrected the claim that Accept works without an upload.
 - Export to Excel of the filtered list (all matches); the signed-scan ZIP button is renamed "Export scans".
 
 ### Security

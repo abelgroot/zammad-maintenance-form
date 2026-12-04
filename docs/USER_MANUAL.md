@@ -1,125 +1,172 @@
-# User manual
+# Staff user manual
 
-For **schools**, **support agents** and **reviewers**. No technical knowledge needed.
+For **support agents**, **reviewers** and **administrators** of the Maintenance Service Form system.
+No technical knowledge needed. Schools have their own illustrated guide (*User guide for schools*);
+section 9 summarises what they see.
+
+Last updated: December 2026.
 
 ## 1. Sign in
 
-There is no separate password for this tool. Sign in to Zammad first (your school or staff
-account), then open the **Forms** page at `https://<your-zammad-address>/forms/`.
-If you see *"Please log in to Zammad"*, sign in to Zammad and reload. If you see
-*"Temporarily unavailable"*, wait a minute and retry.
+There is no separate password for this tool. Sign in to Zammad first with your staff account, then
+open the **Forms** page at `https://<your-zammad-address>/forms/` in the same browser.
 
-Change the first password you were given the first time you sign in to Zammad
-(profile picture → Profile → Password).
+| Message | Meaning |
+|---------|---------|
+| *Please log in to Zammad* | Sign in to Zammad, then reload the Forms page. |
+| *Temporarily unavailable* | The page could not reach Zammad to check your login. Wait a minute and retry. |
+| *Not authorized* | Your Zammad account is inactive or has no Agent role. Ask a Zammad administrator. |
 
-## 2. The process in one picture
+Top right shows your name and your role (*Read only*, *Edit* or *Full access*).
+
+## 2. The process
 
 ```
-School opens a ticket ─► Agent fixes the problem and closes the ticket
-        ─► Form is generated automatically (MSF-YYYY-NNNNN)
-        ─► School/agent downloads, prints, SIGNS and STAMPS it
-        ─► Scan is uploaded on the Forms page  ─► status: Pending Review
-        ─► Reviewer Accepts ─► status: Collected      (or Rejects with a reason ─► upload again)
+School opens a ticket ─► Agent fixes the problem, writes an internal note, closes the ticket
+   ─► Form generated automatically (MSF-YYYY-NNNNN)
+   ─► School (or agent) downloads, prints, SIGNS and STAMPS it, uploads a scan ─► Pending Review
+   ─► Reviewer Accepts ─► Collected            (or Rejects with a reason ─► school uploads again)
+   ─► Designated user hands the paper to the Ministry ─► Mark submitted ─► Submitted
 ```
 
-## 3. The Forms page
+## 3. Finding forms
 
-Top right shows who you are and your role. The filter bar has two modes:
+### Simple and Advanced filters
 
-- **Simple** (default): Document No., School Name and Completed Period.
-- **Advanced** (click **Advanced ▾**): adds Completed From / To, Collected, Support Giver and Ministry. Click **Simple ▴** to go back; this clears the advanced filters. Your browser remembers the mode you last used. Choosing *Custom range* opens Advanced automatically.
+The filter bar has two modes. Your browser remembers the last one you used.
 
-The filters:
+- **Simple** (default): Document No., School Name, Completed Period.
+- **Advanced** (click **Advanced ▾**): also Completed From / To, Collected, Support Giver and Ministry.
+  Clicking **Simple ▴** clears these extra filters, so nothing hidden keeps narrowing the list.
+  Choosing *Custom range* in Completed Period opens Advanced automatically.
 
-| Filter | Meaning |
-|--------|---------|
-| Document No. | e.g. `MSF-2026-00011` (partial text works) |
-| School Name | partial name works |
-| Completed Period | quick choice: Today, This week, This month, Last month, This year (fills the two dates below) |
-| Completed From / To | completion date range; leave one empty for "from this date on" or "up to this date" |
-| Collected | All / Collected / Not collected |
-| Support Giver | the agent who handled the ticket (list of names on existing forms) |
-| Ministry | All / Submitted / Not submitted (staff only) |
+| Filter | Mode | Use |
+|--------|------|-----|
+| Document No. | Simple | Full or partial number, e.g. `MSF-2026-00011` or `00011` |
+| School Name | Simple | Part of the name |
+| Completed Period | Simple | Today, This week (from Monday), This month, Last month, This year, or Custom range |
+| Completed From / To | Advanced | Date range of support completion; leave one empty for an open-ended range. Dates entered backwards are swapped |
+| Collected | Advanced | Collected / Not collected |
+| Support Giver | Advanced | One agent's forms (names on existing forms) |
+| Ministry | Advanced | Submitted / Not submitted to the Ministry |
 
-**Export to Excel** (above the table) downloads every document matching the current filters, not only the 100 shown, with status, dates, issue and resolution text. A second sheet lists the filters used. Staff also get the Ministry columns. **Export scans** (reviewers) is different: it downloads the signed scans of selected rows as a ZIP.
+Press **Search** to apply, **Clear** to reset everything. The table shows at most the **100 newest**
+matches; the count line says so when the limit is reached. Use filters or Excel export for more.
 
-The table shows document number, ticket number, school, region, support giver, completion date,
-actions and the collection status. At most the newest **100** documents are shown; narrow the
-search if you need older ones.
+### The table
 
-### Actions (icons in the Actions column)
+Columns: Document No., Ticket #, School, Region, Support Giver, Completed, Actions, Collected, Ministry.
 
 | Icon | Action | Who |
 |------|--------|-----|
-| 👁 | View the PDF in a pop-up | everyone who can see the row |
-| ⬇ | Download the PDF | the ticket's support giver, full-access staff (and the school for its own forms) |
-| ✎ | Edit *Detail Issue* / *Method taken to resolve*, then **Save & Regenerate PDF** | the ticket's support giver, full-access staff (never schools) |
-| ↻ | Sync with Zammad (use if a ticket was reopened/closed again and the form looks out of date) | editors and reviewers |
-| 🗑 | Delete a document (e.g. duplicate ticket) | only a few named administrators |
+| 👁 | View the PDF in a pop-up | everyone |
+| ⬇ | Download the PDF | the ticket's support giver and full-access staff |
+| ✎ | Edit *Detail Issue* / *Method taken to resolve*, then **Save & Regenerate PDF** | the ticket's support giver and full-access staff |
+| ↻ | Sync with Zammad (form out of date after a reopen / re-close) | editors of that form and reviewers |
+| 🗑 | Delete a document (e.g. duplicate ticket) | named administrators only |
 
-## 4. For schools
+### Export to Excel
 
-1. Open a ticket in Zammad describing the problem. Write it clearly: this text becomes the *Detail Issue* on the form.
-2. When the agent closes the ticket, find your form on the Forms page (you only see your own school's forms).
-3. Download → print → **sign and stamp** → scan (PDF, JPG or PNG, max **15 MB**).
-4. Click **Upload** in the *Collected* column and choose the scan.
-5. The status becomes **Pending Review**. Wait for the reviewer.
-6. If the status is **Rejected**, read the reason shown, fix the scan and click **Upload** again.
-7. **Collected** means your form is complete. Nothing more to do.
+**Export to Excel** (above the table) downloads **every** form matching the current filters, not only
+the 100 on screen. The *Documents* sheet has number, ticket, school, School ID, region, support giver,
+dates, status, Ministry submission (date and who), reopened flag, issue and resolution text. The
+*Filters* sheet records the export time and the filters used. Exports are logged in the audit log.
 
-You can replace a scan with **Re-upload** while it is still *Pending Review*. After it is
-*Collected* you must ask the reviewer to **Undo** first.
+**Export scans** (reviewers) is different: tick rows, then download their signed scans as one ZIP.
 
-## 5. For support agents
+## 4. Support agents
 
-- You see all forms, but can edit/download only those of tickets you own.
-- Write an **internal note** on the ticket describing how you solved it: the **last internal agent note** becomes *Method taken to resolve the issue*. Keep it short and factual; Amharic text is supported.
-- Fix wording with ✎ if needed. Saving regenerates the PDF and is recorded in the audit log.
-- You may upload the signed scan on a school's behalf.
-- If a ticket is **reopened**, the form's collected status and signed scan are reset (old scans are archived, not deleted). Close it again to rebuild the form.
+- You can see all forms. You can edit and download only the forms of tickets **you own** in Zammad.
+- The form text comes from the ticket:
+  - *Detail Issue* = the school's **first message**.
+  - *Method taken to resolve* = your **last internal note**. Write it before closing: short, factual; Amharic works.
+- Wrong wording? Click ✎, correct it and **Save & Regenerate PDF**. Changes are logged.
+- You may **upload the signed scan** for a school on your own tickets (e.g. the school gave you the paper).
+- **Reopened** tickets: the form goes back to *Not collected*, the old scan is archived (never deleted) and
+  your text edits are dropped. Fix the problem, close the ticket again, and the form is rebuilt. A new signature is needed.
+- The form doesn't appear within 5 minutes after closing? Press ↻ on the row if it exists, or ask an administrator for **Sync now**.
 
-## 6. For reviewers
+## 5. Reviewers
 
-- **Accept** marks a form *Collected*; **Undo** reverses it.
-- **Reject** asks for a corrected scan; give a short reason (max 500 characters). A rejected scan is archived.
-- **Export** (button above the table) lets you tick documents and download their signed scans as one ZIP.
-- Accepting is also possible without an upload (for example the paper arrived by post).
+Reviewers are full-access staff and anyone granted *Can mark collected* in the Access panel.
 
-## 6a. Ministry hand-in (designated users only)
+1. Filter **Collected = Not collected**; rows showing **Pending Review** have a scan waiting.
+2. Click 👁 next to *Pending Review* to inspect the scan: right form, signature, stamp, readable.
+3. **Accept** → the form becomes **Collected**. **Undo** reverses it.
+4. **Reject** → type a short reason (max 500 characters). The scan is archived; the school sees the reason
+   in red and uploads a corrected copy.
 
-After a form is **Collected**, the signed paper copy is taken to the Ministry office. The
-**Ministry** column records this. Staff can see it, and schools don't.
+Accept needs an uploaded scan. If the paper arrived another way (by hand or post), the ticket's support
+giver uploads a scan or photo of it first. If something fails, an error message explains why
+(for example *already accepted*).
 
-- **Mark submitted** appears only for the designated users and only on *Collected* forms. Click it
-  when the hard copy has been handed in. The column then shows **Submitted DD-MM-YYYY**; hover to see who recorded it.
-- **Undo** removes the mark if it was set by mistake.
-- Use the **Ministry** filter (*Not submitted*) with **Collected = Collected** to list what still has to go to the Ministry.
-- Reopening a ticket does not clear the mark, because the paper was physically handed in.
+## 6. Ministry hand-in (designated users only)
 
-## 7. Administrators (extra panels)
+After a form is **Collected**, the signed paper copy goes to the Ministry office. The **Ministry** column
+records this. All staff can see it; schools cannot. Only the users named by the administrator
+(currently two) can change it.
 
-Full-access administrators see panels above the table:
+1. List what still has to go: **Advanced** → **Collected = Collected**, **Ministry = Not submitted** → Search.
+   Use **Export to Excel** for a handover list to print.
+2. After handing the papers in, click **Mark submitted** on each form. The column shows
+   **Submitted DD-MM-YYYY**; hover over it to see who recorded it.
+3. **Undo** removes a mark set by mistake.
 
-- **Sync status** – last webhook, last 5-minute check, recent events, **Sync now** button.
-- **Access** – give people the *read only*, *edit* or *full* role, and the permission to accept documents.
-- **Audit log** – who did what, filterable by person, document or action.
-- A named few can also download the **document number register** (Excel) listing every number issued, including deleted ones.
+*Mark submitted* only appears on Collected forms. A ticket reopen does **not** clear the mark, because the
+paper was physically handed in. Every change is in the audit log.
+
+## 7. Administrators
+
+Full-access staff see buttons in the header:
+
+- **Manage Access**: give agents *Read only*, *Edit* (default) or *Full access*, and the
+  *Can mark collected* (reviewer) permission. Bootstrap administrators are locked.
+- **Audit Log**: who did what and when, filterable by person, document and action
+  (edits, uploads, accept/reject, Ministry marks, exports, deletes, syncs).
+- **Sync Status**: last webhook from Zammad, last 5-minute safety check, recent events, **Check Zammad now**.
+- **Number Register** (named users only): Excel of every document number ever issued, including deleted ones.
+
+Delete, Number Register and Ministry permissions are set on the server by the system administrator, not in the page.
 
 ## 8. Roles at a glance
 
-| Role | Sees | Edits text | Downloads PDF | Uploads scan | Accepts |
-|------|------|-----------|---------------|--------------|---------|
-| School | own school only | no | own school | yes (own) | no |
-| Agent – read only | all | no | no | no | no |
-| Agent – edit (default) | all | own tickets | own tickets | own tickets | only if granted |
-| Full access | all | all | all | own tickets | yes |
+| | Read only | Edit (default) | Full access | Reviewer flag | Ministry users |
+|---|---|---|---|---|---|
+| See all forms | ✓ | ✓ | ✓ | | |
+| Edit text / download PDF | | own tickets | all | | |
+| Upload signed scan | | own tickets | own tickets | | |
+| Accept / Reject / Export scans | | | ✓ | ✓ | |
+| Export to Excel | ✓ | ✓ | ✓ | | |
+| Mark submitted to Ministry | | | | | ✓ |
+| Admin panels | | | ✓ | | |
 
-## 9. Troubleshooting
+## 9. What schools see
+
+Schools sign in with their own Zammad account and see **only their own school's forms**. They can view,
+download, upload and re-upload signed scans (while *Pending Review*), see rejection reasons, use the
+Simple/Advanced filters and Export to Excel. They cannot edit text, accept, or see the Ministry column.
+Their statuses: *Not collected* → *Pending Review* → *Collected* (or *Rejected*, then upload again).
+
+## 10. Everyday recipes
+
+| I want to… | Do this |
+|------------|---------|
+| See this month's work | Completed Period = **This month** |
+| One agent's forms for last month, as Excel | Advanced → Completed Period **Last month**, Support Giver → **Export to Excel** |
+| Scans waiting for review | Advanced → Collected = **Not collected**, look for *Pending Review* |
+| Papers to take to the Ministry | Advanced → Collected = **Collected**, Ministry = **Not submitted** |
+| Find a form from its ticket | Look up the Document No. in the ticket, or filter by school and period |
+| A form for a duplicate ticket | Ask an administrator to delete it (the number is never reused) |
+
+## 11. Troubleshooting
 
 | Problem | What to do |
 |---------|------------|
-| No form after closing a ticket | Wait up to 5 minutes; it is created automatically. Then ask an administrator to press **Sync now**. |
-| Form shows old text after a reopen | Press ↻ on that row. |
-| "Upload failed / file does not match its type" | Upload a real PDF, JPG or PNG under 15 MB. |
-| "cross-site request refused" | Open the Forms page directly from the Zammad address, not from another site. |
-| Cannot Accept | Only designated reviewers can; ask an administrator. |
+| No form after closing a ticket | Wait 5 minutes (automatic check). Then ↻ or ask an administrator for **Sync now** / **Check Zammad now**. |
+| Form shows old text after a reopen | Press ↻ on that row, after the ticket is closed again. |
+| No ✎ or ⬇ on a row | You are not the ticket's owner in Zammad. Ask the owner or a full-access user. |
+| Older forms missing | Only 100 rows are shown; use the date filters or Export to Excel. |
+| "File content does not match its type" | Upload a real PDF, JPG or PNG under 15 MB. |
+| No **Accept** button | No scan uploaded yet, or you are not a reviewer. |
+| No **Mark submitted** | The form is not Collected yet, or you are not a designated Ministry user. |
+| "Cross-site request refused" | Open the Forms page directly from the Zammad address bar, not via another site. |
