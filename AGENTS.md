@@ -114,4 +114,5 @@ Stack: Python 3.12, FastAPI 0.115, uvicorn, httpx, Jinja2, WeasyPrint 62.3 (+pyd
 - 2026-12-04: Simple/Advanced: leaving Advanced clears hidden filters (no invisible narrowing); per-browser memory only.
 - 2026-12-04: Excel export includes all matches (not the 100-row UI cap), audited; schools get own org, no Ministry columns. The ZIP button was renamed "Export scans" to avoid confusion.
 - 2026-12-04: Reviewers cannot Accept without an upload in the UI (manual previously claimed otherwise; corrected).
+- 2026-12-14: Ticket-created column: `documents.ticket_created_at` (local ISO, from Zammad `created_at`), Created From/To filters (Advanced), Excel column. Filters fall back to `date_of_request` when NULL. Backfilled 47 docs on prod via `python -m app.backfill_created`. PDF "Date of Request" still UTC-derived (may differ by a day around midnight EAT); left unchanged. Staff/school guides not yet updated for this.
 - Add new decisions here as dated one-liners (what + why).
