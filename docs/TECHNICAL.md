@@ -40,7 +40,7 @@ school fields (`school_name`, `region`, `school_id`, `organization_id`), `date_o
 `date_of_support_completion` (`DD-MM-YYYY`), `pdf_path`, `owner_login`, `support_giver_name`,
 `detail_issue`, `resolution_method` (+ `_override` columns for manual edits), `signed_collected`,
 `signed_file_path`, `signed_rejected_at`, `signed_reject_reason`, `ticket_open`, `reopened_at`,
-`zammad_close_at`, `deleted_at` (tombstone), `ministry_submitted_at`/`_by` (hard copy handed in; not reset on reopen; hidden from schools), `created_at`, `updated_at`.
+`zammad_close_at`, `deleted_at` (tombstone), `ticket_created_at` (local time; NULL until synced/backfilled, filters then use `date_of_request`), `ministry_submitted_at`/`_by` (hard copy handed in; not reset on reopen; hidden from schools), `created_at`, `updated_at`.
 `year_counters(year, last_seq)` drives numbering `MSF-<year>-<seq:05d>`.
 `access_grants(login, role, can_toggle_signed, note, updated_at)`.
 Audit and sync tables live in the same output directory (see `audit_log.py`, `sync_log.py`).
@@ -83,7 +83,7 @@ require a same-origin `Origin`/`Referer`.
 | `GET /health` | anyone | liveness |
 | `GET /` | signed in | search UI |
 | `GET /whoami` | signed in | role and capability flags for the UI |
-| `GET /documents/search` | signed in (schools scoped to own org) | filters: `doc_number`, `school_name`, `date`, `date_from`, `date_to` (DD-MM-YYYY or YYYY-MM-DD), `signed_collected`, `ministry_submitted`, `support_giver` (exact name) |
+| `GET /documents/search` | signed in (schools scoped to own org) | filters: `doc_number`, `school_name`, `date`, `date_from`, `date_to` (DD-MM-YYYY or YYYY-MM-DD), `signed_collected`, `ministry_submitted`, `support_giver` (exact name), `created_from`, `created_to` (ticket creation day) |
 | `GET /documents/export.xlsx?<same filters>` | signed in (schools: own org, no Ministry columns) | filtered list as Excel, up to 20 000 rows, audited; formula-injection safe |
 | `GET /documents/support-givers` | signed in (schools: own org) | distinct names for the filter |
 | `GET /documents/{n}/pdf[?download=true]` | school own org; staff view; download only owner/full | the PDF |

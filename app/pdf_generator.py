@@ -53,6 +53,7 @@ def render_pdf(ctx: FormContext) -> str:
         resolution_method=ctx.resolution_method,
         organization_id=ctx.organization_id,
         zammad_close_at=ctx.close_at_raw,
+        ticket_created_at=ctx.ticket_created_at or None,
     )
 
     return out_path

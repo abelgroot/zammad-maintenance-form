@@ -36,7 +36,7 @@ School opens a ticket ─► Agent fixes the problem, writes an internal note, c
 The filter bar has two modes. Your browser remembers the last one you used.
 
 - **Simple** (default): Document No., School Name, Completed Period.
-- **Advanced** (click **Advanced ▾**): also Completed From / To, Collected, Support Giver and Ministry.
+- **Advanced** (click **Advanced ▾**): also Completed From / To, Created From / To, Collected, Support Giver and Ministry.
   Clicking **Simple ▴** clears these extra filters, so nothing hidden keeps narrowing the list.
   Choosing *Custom range* in Completed Period opens Advanced automatically.
 
@@ -46,6 +46,7 @@ The filter bar has two modes. Your browser remembers the last one you used.
 | School Name | Simple | Part of the name |
 | Completed Period | Simple | Today, This week (from Monday), This month, Last month, This year, or Custom range |
 | Completed From / To | Advanced | Date range of support completion; leave one empty for an open-ended range. Dates entered backwards are swapped |
+| Created From / To | Advanced | Date range of **ticket creation** (when the school opened the ticket), same rules as above |
 | Collected | Advanced | Collected / Not collected |
 | Support Giver | Advanced | One agent's forms (names on existing forms) |
 | Ministry | Advanced | Submitted / Not submitted to the Ministry |
@@ -55,7 +56,7 @@ matches; the count line says so when the limit is reached. Use filters or Excel 
 
 ### The table
 
-Columns: Document No., Ticket #, School, Region, Support Giver, Completed, Actions, Collected, Ministry.
+Columns: Document No., Ticket #, School, Region, Support Giver, **Created** (date and time the ticket was opened, local time), Completed, Actions, Collected, Ministry.
 
 | Icon | Action | Who |
 |------|--------|-----|
@@ -69,7 +70,7 @@ Columns: Document No., Ticket #, School, Region, Support Giver, Completed, Actio
 
 **Export to Excel** (above the table) downloads **every** form matching the current filters, not only
 the 100 on screen. The *Documents* sheet has number, ticket, school, School ID, region, support giver,
-dates, status, Ministry submission (date and who), reopened flag, issue and resolution text. The
+ticket created (date and time), completion date, status, Ministry submission (date and who), reopened flag, issue and resolution text. The
 *Filters* sheet records the export time and the filters used. Exports are logged in the audit log.
 
 **Export scans** (reviewers) is different: tick rows, then download their signed scans as one ZIP.

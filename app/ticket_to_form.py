@@ -17,6 +17,20 @@ def _fmt(dt: str | None) -> str:
         return dt
 
 
+def local_iso(dt: str | None) -> str:
+    """Zammad timestamps are UTC ('...Z'); returns local time as
+    YYYY-MM-DDTHH:MM:SS (the container clock is set to local time)."""
+    if not dt:
+        return ""
+    try:
+        return (
+            datetime.fromisoformat(dt.replace("Z", "+00:00")).astimezone().replace(tzinfo=None)
+            .isoformat(timespec="seconds")
+        )
+    except ValueError:
+        return ""
+
+
 def _last_close(ticket: dict) -> str | None:
     """Zammad sets close_at only on the FIRST close; last_close_at moves every
     time the ticket is closed again, which is the completion time we want."""
@@ -50,6 +64,7 @@ class FormContext:
     close_at_raw: str | None
     generated_at: str
     materials: list = field(default_factory=list)
+    ticket_created_at: str = ""  # local time, for the Forms page; not printed on the PDF
 
 
 async def build_form_context(ticket_id: int, ticket: dict | None = None) -> FormContext:
@@ -117,6 +132,7 @@ async def build_form_context(ticket_id: int, ticket: dict | None = None) -> Form
         close_at_raw=_last_close(ticket),
         generated_at=datetime.now().strftime("%d-%m-%Y %H:%M"),
         materials=[{}, {}, {}],
+        ticket_created_at=local_iso(ticket.get("created_at")),
     )
 
 

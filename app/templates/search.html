@@ -183,6 +183,8 @@
     </label>
     <label class="adv">Completed From<input type="date" name="date_from" id="date-from" onchange="onDateEdited()"></label>
     <label class="adv">Completed To<input type="date" name="date_to" id="date-to" onchange="onDateEdited()"></label>
+    <label class="adv">Created From<input type="date" name="created_from" id="created-from" onchange="onCreatedEdited()"></label>
+    <label class="adv">Created To<input type="date" name="created_to" id="created-to" onchange="onCreatedEdited()"></label>
     <label class="adv">Collected
       <select name="signed_collected">
         <option value="">All</option>
@@ -265,6 +267,7 @@ function canAccessSigned(row) {
 function clearFilters() {
   form.reset();
   syncDateLimits();
+  onCreatedEdited();
   runSearch();
 }
 
@@ -278,7 +281,7 @@ function setAdvanced(on, userAction) {
   try { localStorage.setItem('filterMode', on ? 'advanced' : 'simple'); } catch (e) {}
   if (!on && userAction) {
     let changed = false;
-    for (const name of ['signed_collected', 'support_giver', 'ministry_submitted']) {
+    for (const name of ['signed_collected', 'support_giver', 'ministry_submitted', 'created_from', 'created_to']) {
       const el = form.elements[name];
       if (el && el.value) { el.value = ''; changed = true; }
     }
@@ -324,6 +327,20 @@ function onDateEdited() {
   if (f.value && t.value && f.value > t.value) [f.value, t.value] = [t.value, f.value];
   document.getElementById('period-select').value = (f.value || t.value) ? 'custom' : '';
   syncDateLimits();
+}
+
+// Created range: a reversed range is swapped, like the Completed one.
+function onCreatedEdited() {
+  const f = document.getElementById('created-from'), t = document.getElementById('created-to');
+  if (f.value && t.value && f.value > t.value) [f.value, t.value] = [t.value, f.value];
+  t.min = f.value || ''; f.max = t.value || '';
+}
+
+// "2026-12-04T09:30:00" -> "04-12-2026 09:30"; falls back to the request date when the time is unknown.
+function fmtCreated(r) {
+  const at = r.ticket_created_at;
+  if (!at) return r.date_of_request || '';
+  return `${at.slice(8, 10)}-${at.slice(5, 7)}-${at.slice(0, 4)} ${at.slice(11, 16)}`;
 }
 
 function syncDateLimits() {
@@ -800,6 +817,8 @@ function filterParams() {
   if (fd.get('signed_collected')) params.set('signed_collected', fd.get('signed_collected'));
   if (fd.get('ministry_submitted')) params.set('ministry_submitted', fd.get('ministry_submitted'));
   if (fd.get('support_giver')) params.set('support_giver', fd.get('support_giver'));
+  if (fd.get('created_from')) params.set('created_from', fd.get('created_from'));
+  if (fd.get('created_to')) params.set('created_to', fd.get('created_to'));
   return params;
 }
 
@@ -890,6 +909,7 @@ function renderTable() {
       <td style="text-align:left">${escapeHtml(r.school_name)}</td>
       <td>${escapeHtml(r.region)}</td>
       <td>${escapeHtml(r.support_giver_name)}</td>
+      <td style="white-space:nowrap">${escapeHtml(fmtCreated(r))}</td>
       <td>${escapeHtml(r.date_of_support_completion)}</td>
       <td><div class="cell-row">
         <button class="icon-btn" title="View" onclick="openModalIdx(${idx})">&#128065;</button>
@@ -902,7 +922,7 @@ function renderTable() {
       ${showMinistry ? `<td class="checkbox-cell">${ministryCell(r)}</td>` : ''}
     </tr>
     <tr class="detail-row" id="detail-${idx}" style="display:none">
-      <td colspan="${(showExportColumn ? 9 : 8) + (showMinistry ? 1 : 0)}">
+      <td colspan="${(showExportColumn ? 10 : 9) + (showMinistry ? 1 : 0)}">
         <div class="detail-grid">
           <div>
             <label>Detail Issue</label>
@@ -940,7 +960,7 @@ function renderTable() {
     <div class="table-scroll">
       <table>
         <thead><tr>
-          ${showExportColumn ? '<th>Bulk Export</th>' : ''}<th>Document No.</th><th>Ticket #</th><th>School</th><th>Region</th><th>Support Giver</th><th>Completed</th><th>Actions</th><th>Collected</th>${showMinistry ? '<th>Ministry</th>' : ''}
+          ${showExportColumn ? '<th>Bulk Export</th>' : ''}<th>Document No.</th><th>Ticket #</th><th>School</th><th>Region</th><th>Support Giver</th><th>Created</th><th>Completed</th><th>Actions</th><th>Collected</th>${showMinistry ? '<th>Ministry</th>' : ''}
         </tr></thead>
         <tbody>${body}</tbody>
       </table>

@@ -18,6 +18,14 @@ def safe_cell(value):
     return value
 
 
+def _created(d: dict) -> str:
+    """Ticket creation as 'DD-MM-YYYY HH:MM' (date only if the time is unknown)."""
+    at = d.get("ticket_created_at")
+    if at:
+        return datetime.fromisoformat(at).strftime("%d-%m-%Y %H:%M")
+    return d.get("date_of_request") or ""
+
+
 def _status(d: dict) -> str:
     if d.get("signed_collected"):
         return "Collected"
@@ -31,7 +39,7 @@ def _status(d: dict) -> str:
 def build_xlsx(rows: list[dict], include_ministry: bool, filters: dict) -> bytes:
     cols = [
         ("Document No.", 18), ("Ticket #", 10), ("School", 34), ("School ID", 11), ("Region", 16),
-        ("Support giver", 20), ("Date of request", 14), ("Completed", 12), ("Status", 15),
+        ("Support giver", 20), ("Ticket created", 17), ("Completed", 12), ("Status", 15),
     ]
     if include_ministry:
         cols += [("Submitted to Ministry", 20), ("Recorded by", 26)]
@@ -48,7 +56,7 @@ def build_xlsx(rows: list[dict], include_ministry: bool, filters: dict) -> bytes
     for d in rows:
         line = [
             d.get("doc_number"), d.get("ticket_number"), d.get("school_name"), d.get("school_id"),
-            d.get("region"), d.get("support_giver_name"), d.get("date_of_request"),
+            d.get("region"), d.get("support_giver_name"), _created(d),
             d.get("date_of_support_completion"), _status(d),
         ]
         if include_ministry:

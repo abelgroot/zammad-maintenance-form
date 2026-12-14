@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- **Ticket created** column (date and time, local) with Created From / To filters and an Excel column. Existing documents are filled in with `python -m app.backfill_created`; until then they show the request date.
 - Filter by support giver (dropdown of names on existing forms).
 - Simple / Advanced filter modes (remembered per browser).
 - Staff user manual rewritten (filters, Excel, Ministry hand-in, roles, everyday recipes); corrected the claim that Accept works without an upload.

@@ -306,6 +306,8 @@ async def documents_search(
     signed_collected: bool | None = None,
     ministry_submitted: bool | None = None,
     support_giver: str | None = None,
+    created_from: str | None = None,
+    created_to: str | None = None,
     user: SiteUser = Depends(require_zammad_user),
 ):
     # Every logged-in staff member can see (view) every document company-
@@ -321,6 +323,8 @@ async def documents_search(
         signed_collected=signed_collected,
         ministry_submitted=ministry_submitted,
         support_giver=support_giver,
+        created_from=created_from,
+        created_to=created_to,
         organization_id=user.organization_id if user.is_school else None,
     )
     return [_public(r, user) for r in rows]
@@ -338,6 +342,8 @@ async def documents_export(
     signed_collected: bool | None = None,
     ministry_submitted: bool | None = None,
     support_giver: str | None = None,
+    created_from: str | None = None,
+    created_to: str | None = None,
     user: SiteUser = Depends(require_zammad_user),
 ):
     """The filtered list as Excel, same filters and visibility as the search
@@ -346,6 +352,7 @@ async def documents_export(
     filters = {
         "Document No.": doc_number, "School name": school_name, "Completed from": date_from,
         "Completed to": date_to, "Support giver": support_giver,
+        "Ticket created from": created_from, "Ticket created to": created_to,
         "Collected": None if signed_collected is None else ("Yes" if signed_collected else "No"),
         "Submitted to Ministry": None if ministry_submitted is None or user.is_school
         else ("Yes" if ministry_submitted else "No"),
@@ -358,6 +365,8 @@ async def documents_export(
         signed_collected=signed_collected,
         ministry_submitted=None if user.is_school else ministry_submitted,
         support_giver=support_giver,
+        created_from=created_from,
+        created_to=created_to,
         organization_id=user.organization_id if user.is_school else None,
         limit=_EXPORT_MAX_ROWS,
     )

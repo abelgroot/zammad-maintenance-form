@@ -34,3 +34,12 @@ def test_export_columns_and_rows():
 def test_school_export_has_no_ministry_columns():
     ws = _book([{"doc_number": "MSF-2026-00002"}], False)["Documents"]
     assert "Submitted to Ministry" not in [c.value for c in ws[1]]
+
+
+def test_export_shows_ticket_created_time_or_falls_back_to_date():
+    rows = [{"doc_number": "A", "ticket_created_at": "2026-12-04T09:30:00", "date_of_request": "04-12-2026"},
+            {"doc_number": "B", "date_of_request": "05-12-2026"}]
+    ws = _book(rows, False)["Documents"]
+    col = [c.value for c in ws[1]].index("Ticket created") + 1
+    assert ws.cell(2, col).value == "04-12-2026 09:30"
+    assert ws.cell(3, col).value == "05-12-2026"

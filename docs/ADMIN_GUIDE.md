@@ -74,6 +74,7 @@ Test: `curl -u user:pass -X POST https://<host>/forms/webhook/ticket-closed -H '
 | Restart | `docker compose restart` |
 | Update | `git pull && docker compose up -d --build` |
 | Rebuild all PDFs after a template change | `docker exec zammad-pdf-app python -m app.regenerate_all` |
+| Fill ticket creation times for older documents (read-only towards Zammad) | `docker exec zammad-pdf-app python -m app.backfill_created [--dry-run]` |
 | Force sync of missed tickets | UI **Sync now**, or `python -m app.reconciler` |
 
 ## 6. Backup & restore

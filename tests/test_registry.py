@@ -77,3 +77,32 @@ def test_support_giver_filter_and_list():
     assert len(d.search_documents(support_giver="Kal")) == 0  # exact match only
     assert d.list_support_givers() == ["Kaleb", "Meles"]
     assert d.list_support_givers(organization_id=7) == ["Kaleb"]
+
+
+def _created(ticket_id, iso=None, request_date=None):
+    d.get_or_create_doc_number(ticket_id, str(100 + ticket_id))
+    c = d._connect()
+    c.execute("UPDATE documents SET ticket_created_at=?, date_of_request=? WHERE ticket_id=?", (iso, request_date, ticket_id))
+    c.commit(); c.close()
+
+
+def test_created_range_uses_time_column_with_request_date_fallback():
+    _created(1, "2026-11-30T23:45:00", "30-11-2026")
+    _created(2, "2026-12-02T08:10:00", "02-12-2026")
+    _created(3, None, "15-12-2026")  # not backfilled yet: falls back to the request date
+    assert len(d.search_documents(created_from="2026-12-01")) == 2
+    assert len(d.search_documents(created_to="30-11-2026")) == 1  # DD-MM-YYYY accepted too
+    assert len(d.search_documents(created_from="2026-12-02", created_to="2026-12-02")) == 1
+    assert len(d.search_documents(created_from="2026-12-10")) == 1
+
+
+def test_record_document_keeps_existing_creation_time_when_none_given():
+    _created(1, "2026-11-30T23:45:00", "30-11-2026")
+    kw = dict(ticket_id=1, school_name="S", region="R", school_id=None, date_of_request="30-11-2026",
+              date_of_support_completion="01-12-2026", pdf_path="/x.pdf", owner_login=None, support_giver_name="A",
+              detail_issue="i", resolution_method="r", organization_id=None)
+    d.record_document(**kw)  # no ticket_created_at: keep what we have
+    row = d.search_documents(created_from="2026-11-30", created_to="2026-11-30")
+    assert len(row) == 1 and row[0]["ticket_created_at"] == "2026-11-30T23:45:00"
+    d.record_document(ticket_created_at="2026-11-30T23:50:00", **kw)
+    assert d.search_documents(created_from="2026-11-30")[0]["ticket_created_at"] == "2026-11-30T23:50:00"

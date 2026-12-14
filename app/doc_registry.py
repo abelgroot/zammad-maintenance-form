@@ -35,6 +35,8 @@ _NEW_COLUMNS = {
     # A physical fact, so a ticket reopen does not clear it.
     "ministry_submitted_at": "TEXT",
     "ministry_submitted_by": "TEXT",
+    # Ticket creation time in local time (YYYY-MM-DDTHH:MM:SS); NULL until first sync/backfill.
+    "ticket_created_at": "TEXT",
 }
 
 
@@ -373,6 +375,7 @@ def record_document(
     resolution_method: str,
     organization_id: int | None,
     zammad_close_at: str | None = None,
+    ticket_created_at: str | None = None,
 ) -> None:
     """Upserts the searchable metadata for a ticket's generated document.
     Call after get_or_create_doc_number + render_pdf so every generated
@@ -393,7 +396,8 @@ def record_document(
                     date_of_request = ?, date_of_support_completion = ?,
                     pdf_path = ?, owner_login = ?, support_giver_name = ?,
                     detail_issue = ?, resolution_method = ?, organization_id = ?,
-                    ticket_open = 0, zammad_close_at = ?, updated_at = ?
+                    ticket_open = 0, zammad_close_at = ?, updated_at = ?,
+                    ticket_created_at = COALESCE(?, ticket_created_at)
                 WHERE ticket_id = ?
                 """,
                 (
@@ -410,6 +414,7 @@ def record_document(
                     organization_id,
                     zammad_close_at,
                     datetime.now().isoformat(),
+                    ticket_created_at,
                     ticket_id,
                 ),
             )
@@ -423,6 +428,22 @@ _SORTABLE_DATE = (
     "(substr(date_of_support_completion,7,4)||substr(date_of_support_completion,4,2)"
     "||substr(date_of_support_completion,1,2))"
 )
+
+
+# Ticket creation day as YYYY-MM-DD. Falls back to the stored request date
+# (DD-MM-YYYY) for documents whose creation time has not been backfilled yet.
+_CREATED_DAY = (
+    "COALESCE(substr(ticket_created_at,1,10), "
+    "substr(date_of_request,7,4)||'-'||substr(date_of_request,4,2)||'-'||substr(date_of_request,1,2))"
+)
+
+
+def _iso_day(value: str) -> str:
+    """DD-MM-YYYY or YYYY-MM-DD -> YYYY-MM-DD."""
+    v = value.strip()
+    if len(v) == 10 and v[4] == "-":
+        return v
+    return f"{v[6:10]}-{v[3:5]}-{v[0:2]}"
 
 
 def _sortable(value: str) -> str:
@@ -464,6 +485,8 @@ def search_documents(
     signed_collected: bool | None = None,
     ministry_submitted: bool | None = None,
     support_giver: str | None = None,
+    created_from: str | None = None,
+    created_to: str | None = None,
     exact: bool = False,
     limit: int = 100,
 ) -> list[dict]:
@@ -506,6 +529,12 @@ def search_documents(
         if signed_collected is not None:
             clauses.append("signed_collected = ?")
             params.append(1 if signed_collected else 0)
+        if created_from:
+            clauses.append(f"{_CREATED_DAY} >= ?")
+            params.append(_iso_day(created_from))
+        if created_to:
+            clauses.append(f"{_CREATED_DAY} <= ?")
+            params.append(_iso_day(created_to))
         if support_giver:
             clauses.append("support_giver_name = ?")
             params.append(support_giver.strip())
@@ -521,7 +550,7 @@ def search_documents(
                    detail_issue, resolution_method, signed_collected,
                    signed_file_path, ticket_open, created_at,
                    signed_rejected_at, signed_reject_reason,
-                   ministry_submitted_at, ministry_submitted_by
+                   ministry_submitted_at, ministry_submitted_by, ticket_created_at
             FROM documents
             {where}
             ORDER BY created_at DESC
